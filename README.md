@@ -76,6 +76,7 @@ Click any script name to install.
 
 | Script | Description |
 | :--- | :--- |
+| [Google Search Direct Links (Bypass goto)](https://update.greasyfork.org/scripts/591392/Google%20Search%20Direct%20Links%20%28Bypass%20goto%29.user.js) | Bypasses Google Search's goto redirects so result links go directly to their destinations. |
 | [Google Smart AI Redirect](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/Google%20Smart%20AI%20Redirect.user.js) | Sends conversational queries to AI Mode, leaves regular searches alone. |
 | [Google Search Result Numberer](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/Google%20Search%20Result%20Numberer.user.js) | Numbers organic search results (1, 2, 3...). |
 | [Google Photos Toolkit](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/Google%20Photos%20Toolkit.user.js) | Bulk organize and manage media in Google Photos. |
