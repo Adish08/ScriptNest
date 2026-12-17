@@ -46,7 +46,7 @@
     control.dataset.snControl = String(order);
     control.style.cssText = 'all:initial;box-sizing:border-box;display:inline-flex;vertical-align:middle;' +
       'align-items:center;justify-content:center;flex:none;cursor:pointer;pointer-events:auto;' +
-      'font:600 14px/1 Roboto,Arial,sans-serif;color:white;text-shadow:0 1px 3px #0009;' +
+      'font:600 14px/1 Roboto,Arial,sans-serif;color:white;' +
       'user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;' +
       '-webkit-tap-highlight-color:transparent;order:' + order;
     for (const name of ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','dblclick','click']) {
@@ -228,7 +228,7 @@
       b.append(gauge);
       b.style.cssText = 'all:initial;display:flex;align-items:center;justify-content:center;flex-direction:column;' +
         'color:white;font:600 12px/16px Roboto,Arial;min-width:48px;height:48px;margin:0 auto 10px;' +
-        'cursor:pointer;filter:drop-shadow(0 1px 2px #000);user-select:none;-webkit-user-select:none;touch-action:none';
+        'cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none';
     }
     b.append(document.createElement('span'));
     let hold, tap, start, fired;
