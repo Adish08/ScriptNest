@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Speed Button (Mobile + Desktop)
 // @namespace    adish.shorts.speed
-// @version      4.1.1
+// @version      4.1.2
 // @description  Tap to cycle, double-tap for 2x, hold for normal speed. Separate Shorts memory.
 // @author       adish08
 // @match        https://m.youtube.com/*
