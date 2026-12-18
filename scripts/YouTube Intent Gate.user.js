@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         YouTube Intent Gate
 // @namespace    yt-intent-gate
-// @version      3.0.2
-// @author       adish08
+// @version      3.0.3
+// @author       Adish08
 // @updateURL    https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20Intent%20Gate.user.js
 // @downloadURL  https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20Intent%20Gate.user.js
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0Ij48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNCIgZmlsbD0iI2YwMyIvPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0xMyA5cTggMSAxNCA3YTI3IDI3IDAgMCAxIDEwIDBxNi02IDE0LTcgMCA4LTMgMTMgMTEgMTIgMCAyMCAwIDE1LTE2IDE1VDE2IDQyUTUgMzQgMTYgMjJxLTMtNS0zLTEzWiIvPjxnIGZpbGw9IiNmMDMiPjxjaXJjbGUgY3g9IjIyIiBjeT0iMzAiIHI9IjYuNSIvPjxjaXJjbGUgY3g9IjQyIiBjeT0iMzAiIHI9IjYuNSIvPjxwYXRoIGQ9Ik0yOSAzNGg2bC0zIDV6bS0xIDggMTAgNS0xMCA1WiIvPjwvZz48ZyBmaWxsPSJ3aGl0ZSI+PGNpcmNsZSBjeD0iMjAiIGN5PSIyOCIgcj0iMS43Ii8+PGNpcmNsZSBjeD0iNDAiIGN5PSIyOCIgcj0iMS43Ii8+PC9nPjwvc3ZnPgo=
@@ -294,7 +294,10 @@
       const before = g.left;
       g.left = Math.min(g.left,state.left);
       if (before !== g.left) syncRing();
-      if (state.left > g.left) save({...state,left:g.left});
+      // Persist cooldown progress roughly every 5s instead of every 1s tick.
+      if (state.left - g.left >= 5000 || (g.left === 0 && state.left > 0)) {
+        save({...state,left:g.left});
+      }
     }
     const n = Math.ceil(g.left / 1000);
     g.num.textContent = n >= 60 ? Math.floor(n/60) + ':' + String(n%60).padStart(2,'0') : String(n);
@@ -323,7 +326,8 @@
     const title = shorts ? (state.reason === 'time' ? 'Time for a Shorts break' :
       'You’ve scrolled ' + S.MAX_SCROLLS + (S.MAX_SCROLLS === 1 ? ' time' : ' times')) : 'What did you come here to do?';
     panel.setAttribute('aria-label',title);
-    card.append(owl(), el(shorts ? 'h2' : 'h1',title), el('p',shorts ?
+    const owlEl = owl();
+    card.append(owlEl, el(shorts ? 'h2' : 'h1',title), el('p',shorts ?
       'Take a moment to decide what you want to watch next.' :
       'Find a specific video or pick up where you left off.'));
     if (!shorts) shortcuts(card);
@@ -358,9 +362,9 @@
     }
     panel.append(card);
     root.append(el('style',css),panel);
-    if (document.hidden) card.querySelector('.owl').style.animationPlayState = 'paused';
+    if (document.hidden) owlEl.style.animationPlayState = 'paused';
     const controller = new AbortController();
-    gate = {shorts,host,panel,card,num,unit,arc,status,ok,controller,fixed,lock:state?.lock,
+    gate = {shorts,host,panel,card,owlEl,num,unit,arc,status,ok,controller,fixed,lock:state?.lock,
       total,left:state?.left ?? total,last:null,done:false};
     if (shorts) document.documentElement.setAttribute('yt-shorts-limited','');
     document.body.append(host);
@@ -525,7 +529,7 @@
     if (playing && !gate?.shorts) pending += Math.min(1500, Math.max(0,now-since));
     since = now;
     if (stop) playing = null;
-    if ((stop || pending >= 1000) && pending && shortId && !gate?.shorts) {
+    if ((stop || pending >= 5000) && pending && shortId && !gate?.shorts) {
       const ms = Math.round(pending);
       pending = 0;
       advance(0,ms);
@@ -545,10 +549,15 @@
   function checkpoint() {
     if (!shortId) return;
     flush();
-    save(load());
+    const st = load();
+    if (gate?.shorts && gate.lock === st.lock && st.left > gate.left) {
+      save({...st, left: gate.left});
+    } else {
+      save(st);
+    }
   }
   function visibility() {
-    if (gate) gate.card.querySelector('.owl').style.animationPlayState = !document.hidden && !away ? 'running' : 'paused';
+    if (gate) gate.owlEl.style.animationPlayState = !document.hidden && !away ? 'running' : 'paused';
     if (!visible()) checkpoint();
     tick();
     syncRing();
@@ -597,7 +606,6 @@
       if (!previous) {
         const st = load();
         if (S.RESET_MINUTES && Date.now()-st.at >= S.RESET_MINUTES*60000) save(fresh());
-        else save(st);
       }
       if (previous !== shortId) {
         stat('shorts');

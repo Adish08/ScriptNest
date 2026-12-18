@@ -5,11 +5,12 @@
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=YouTube.com
 // @license      MIT
 // @match        *://m.youtube.com/*
-// @version      4.1
-// @author       adish08
-// @updateURL    https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/Youtube%20Premium%20Logo%20%28Mobile%29.user.js
-// @downloadURL  https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/Youtube%20Premium%20Logo%20%28Mobile%29.user.js
+// @version      4.2
+// @author       Adish08
+// @updateURL    https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20Premium%20Logo%20%28Mobile%29.user.js
+// @downloadURL  https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20Premium%20Logo%20%28Mobile%29.user.js
 // @run-at       document-start
+// @noframes
 // @grant        none
 // ==/UserScript==
 
@@ -139,7 +140,20 @@
 
     svg.append(icon, text);
     svg.dataset.ytpl = '1';
+    svg.dataset.ytplColor = textColor;
     attachLongPressLink(svg);
+  }
+
+  let cachedDark = null;
+  let themeDirty = true;
+  const markThemeDirty = () => { themeDirty = true; };
+
+  function getDark() {
+    if (themeDirty || cachedDark === null) {
+      cachedDark = isDark();
+      themeDirty = false;
+    }
+    return cachedDark;
   }
 
   function sync() {
@@ -156,15 +170,18 @@
     });
     if (!found.size) return;
 
-    const dark = isDark();
+    const dark = getDark();
 
     found.forEach((svg) => {
       const color = inShorts(svg) || dark ? '#FFFFFF' : '#0F0F0F';
 
       // Verify both dataset flag AND that YouTube hasn't overwritten our child nodes
       if (svg.dataset.ytpl === '1' && svg.querySelector('.ytpl-t')) {
-        svg.querySelectorAll('.ytpl-t').forEach((p) => p.style.setProperty('fill', color, 'important'));
-        attachLongPressLink(svg);
+        if (svg.dataset.ytplColor !== color) {
+          svg.querySelectorAll('.ytpl-t').forEach((p) => p.style.setProperty('fill', color, 'important'));
+          svg.dataset.ytplColor = color;
+        }
+        if (!svg.parentElement?.querySelector('a.ytpl-anchor')) attachLongPressLink(svg);
         return;
       }
 
@@ -177,20 +194,30 @@
     });
   }
 
-  let queued = false;
+  let timer = 0;
   function schedule() {
-    if (queued) return;
-    queued = true;
-    queueMicrotask(() => {
-      queued = false;
-      sync();
-    });
+    if (timer) return;
+    timer = setTimeout(() => {
+      timer = 0;
+      requestAnimationFrame(sync);
+    }, 200);
   }
 
+  const onNav = () => {
+    markThemeDirty();
+    schedule();
+  };
+
   new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
-  window.addEventListener('state-navigatefinish', schedule);
-  window.addEventListener('yt-navigate-finish', schedule);
-  window.addEventListener('popstate', schedule);
+  new MutationObserver(() => {
+    markThemeDirty();
+    schedule();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['dark'] });
+  document.addEventListener('DOMContentLoaded', onNav, { once: true });
+  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', onNav);
+  window.addEventListener('state-navigatefinish', onNav);
+  window.addEventListener('yt-navigate-finish', onNav);
+  window.addEventListener('popstate', onNav);
 
   sync();
 })();

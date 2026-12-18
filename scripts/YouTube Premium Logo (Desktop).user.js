@@ -2,14 +2,14 @@
 // @name         YouTube Premium Logo (Desktop)
 // @namespace    local.youtube-premium-logo.desktop
 // @description  Premium logo for youtube.com and music.youtube.com; hides the Premium/Upgrade menu entry
-// @author       adish08
+// @author       Adish08
 // @updateURL    https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20Premium%20Logo%20%28Desktop%29.user.js
 // @downloadURL  https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20Premium%20Logo%20%28Desktop%29.user.js
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=YouTube.com
 // @license      MIT
 // @match        *://www.youtube.com/*
 // @match        *://music.youtube.com/*
-// @version      2.0
+// @version      2.1
 // @run-at       document-start
 // @noframes
 // @grant        none
@@ -81,9 +81,17 @@
     svgEl('g', {}, YT_TEXT_PATHS.map((d) => pathEl(d)))
   ];
 
+  function isLoggedIn(fallbackCheck) {
+    try {
+      const cfg = window.ytcfg?.get('LOGGED_IN');
+      if (typeof cfg === 'boolean') return cfg;
+    } catch {}
+    return fallbackCheck();
+  }
+
   function applyYouTubeLogo() {
     // Only for logged-in users (same behaviour as the original script)
-    if (!document.querySelector('ytd-masthead #avatar-btn')) return;
+    if (!isLoggedIn(() => !!document.querySelector('ytd-masthead #avatar-btn'))) return;
 
     document.querySelectorAll('ytd-logo yt-icon svg').forEach((svg) => {
       if (svg.dataset[MARK]) return;
@@ -123,12 +131,12 @@
       ])
     ]);
 
-  // Upgrade labels in several languages (the German "reset" word from the old pattern was dropped)
+  // Upgrade labels in several languages
   const UPGRADE_RE = /upgrade|nâng\s*cấp|アップグレード|升级|升級|обновить|aktualisier(?:en|ung)|mise\s*à\s*niveau|actualización|aggiorn(?:a|are)|uaktualnij|bijwerken|업그레이드|atualiza[cç][ãa]o|actualizare|opgradering|melhorar/i;
 
   function applyMusic() {
-    // Logo only for logged-in users (same behaviour as the original script)
-    if (!document.querySelector("a[href^='https://accounts.google.com']")) {
+    // Logo only for logged-in users (avoids stamping the logo before Sign in mounts)
+    if (isLoggedIn(() => false)) {
       document.querySelectorAll('ytmusic-logo > a').forEach((a) => {
         if (a.dataset[MARK]) return;
         a.replaceChildren(buildMusicLogo());
@@ -142,8 +150,8 @@
       const title = titleEl ? titleEl.textContent.trim() : '';
       if (!title) return; // not rendered yet, check again on the next run
       entry.dataset.ytplChecked = '1';
-      // Text match, plus a link-based match in case the label is in an unlisted language
-      if (UPGRADE_RE.test(title) || entry.querySelector('a[href*="premium"]')) {
+      // Text match fallback for localized labels without a "premium" link
+      if (UPGRADE_RE.test(title)) {
         entry.style.setProperty('display', 'none', 'important');
       }
     });
@@ -152,6 +160,9 @@
   // ---------- start ----------
 
   if (IS_MUSIC) {
+    injectCss(
+      'ytmusic-guide-entry-renderer:has(a[href*="premium"]) { display: none !important; }'
+    );
     whenReady('ytmusic-app', (root) => watch(root, applyMusic, 250));
   } else {
     injectCss(

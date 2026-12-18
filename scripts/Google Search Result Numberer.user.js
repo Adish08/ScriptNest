@@ -1,12 +1,12 @@
 // ==UserScript==
 // @name         Google Search Result Numberer
 // @namespace    https://github.com/adish08
-// @version      1.2.0
+// @version      1.2.2
 // @description  Numbers organic Google search results (1, 2, 3...) on both Desktop and Mobile.
-// @author       adish08
+// @author       Adish08
 // @updateURL    https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/Google%20Search%20Result%20Numberer.user.js
 // @downloadURL  https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/Google%20Search%20Result%20Numberer.user.js
-// @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJiZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMyNTYzZWIiLz48c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMxZTRhZGIiLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0idGFiIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI2ZmZiIgc3RvcC1vcGFjaXR5PSIwLjIiLz48c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiNmZmYiIHN0b3Atb3BhY2l0eT0iMC45NSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE1IiBmaWxsPSJ1cmwoI2JnKSIvPjxyZWN0IHg9IjE5IiB5PSIxNC41IiB3aWR0aD0iMjUiIGhlaWdodD0iMy41IiByeD0iMS43NSIgZmlsbD0iI2ZmZiIvPjxyZWN0IHg9IjE5IiB5PSIyMC41IiB3aWR0aD0iMTgiIGhlaWdodD0iMi41IiByeD0iMS4yNSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iMC41NSIvPjxyZWN0IHg9IjE5IiB5PSIyOS41IiB3aWR0aD0iMjQiIGhlaWdodD0iMy41IiByeD0iMS43NSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iMC44NSIvPjxyZWN0IHg9IjE5IiB5PSIzNS41IiB3aWR0aD0iMTYiIGhlaWdodD0iMi41IiByeD0iMS4yNSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iMC40NSIvPjxyZWN0IHg9IjE5IiB5PSI0NC41IiB3aWR0aD0iMjEiIGhlaWdodD0iMy41IiByeD0iMS43NSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iMC42Ii8+PHJlY3QgeD0iMTkiIHk9IjUwLjUiIHdpZHRoPSIxNCIgaGVpZ2h0PSIyLjUiIHJ4PSIxLjI1IiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIwLjMiLz48ZyBmb250LWZhbWlseT0ic3lzdGVtLXVpLC1hcHBsZS1zeXN0ZW0sc2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9Ijg0MCIgZm9udC1zaXplPSIxMy41IiBmaWxsPSIjZmZmIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj48dGV4dCB4PSIxMiIgeT0iMjMiPjE8L3RleHQ+PHRleHQgeD0iMTIiIHk9IjM4IiBvcGFjaXR5PSIwLjgiPjI8L3RleHQ+PHRleHQgeD0iMTIiIHk9IjUzIiBvcGFjaXR5PSIwLjU1Ij4zPC90ZXh0PjwvZz48cGF0aCBkPSJNNDUgMEg1NHYxNC41YTQgNCAwIDAgMS00IDRoLTFhNCA0IDAgMCAxLTQtNFYweiIgZmlsbD0idXJsKCN0YWIpIi8+PHRleHQgeD0iNDkuNSIgeT0iMTMiIGZvbnQtZmFtaWx5PSJzeXN0ZW0tdWksLWFwcGxlLXN5c3RlbSxzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iOTAwIiBmb250LXNpemU9IjEwIiBmaWxsPSIjMWU0YWRiIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj4jPC90ZXh0PjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQ4LjUsIDM5KSI+PGxpbmUgeDE9IjYuNSIgeTE9IjYuNSIgeDI9IjEzLjUiIHkyPSIxMy41IiBzdHJva2U9IiM5M2M1ZmQiIHN0cm9rZS13aWR0aD0iMy42IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIwIiBjeT0iMCIgcj0iOS41IiBmaWxsPSIjMWU0YWRiIi8+PHBhdGggZD0iTTAgLTkuNUE5LjUgOS41IDAgMCAxIDYuNzIgLTYuNzJMNC4zOCAtNC4zOEE2LjIgNi4yIDAgMCAwIDAgLTYuMloiIGZpbGw9IiNlYTQzMzUiLz48cGF0aCBkPSJNLTMuMjUgLTguOTNBOS41IDkuNSAwIDAgMSAwIC05LjVWLTYuMkE2LjIgNi4yIDAgMCAwIC0yLjEyIC01LjgzWiIgZmlsbD0iI2VhNDMzNSIvPjxwYXRoIGQ9Ik0tOC45MyAtMy4yNUE5LjUgOS41IDAgMCAxIC0zLjI1IC04LjkzTC0yLjEyIC01LjgzQTYuMiA2LjIgMCAwIDAgLTUuODMgLTIuMTJaIiBmaWxsPSIjZWE0MzM1Ii8+PHBhdGggZD0iTS0zLjI1IDguOTNBOS41IDkuNSAwIDAgMSAtOC45MyAtMy4yNUwtNS44MyAtMi4xMkE2LjIgNi4yIDAgMCAwIC0yLjEyIDUuODNaIiBmaWxsPSIjZmJiYzA1Ii8+PHBhdGggZD0iTTguMjMgNC43NUE5LjUgOS41IDAgMCAxIC0zLjI1IDguOTNMLTIuMTIgNS44M0E2LjIgNi4yIDAgMCAwIDUuMzcgMy4xWiIgZmlsbD0iIzM0YTg1MyIvPjxwYXRoIGQ9Ik0wIC0xLjZIOS4zN0E5LjUgOS41IDAgMCAxIDguMjMgNC43NUw1LjM3IDMuMUE2LjIgNi4yIDAgMCAwIDYuMTIgMS41SDBaIiBmaWxsPSIjNDI4NWY0Ii8+PC9nPjwvc3ZnPg==
+// @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiMyNTYzZWIiLz48ZyBmb250LWZhbWlseT0ic3lzdGVtLXVpLC1hcHBsZS1zeXN0ZW0sUm9ib3RvLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtd2VpZ2h0PSI4MDAiIGZvbnQtc2l6ZT0iMTMuNSIgZmlsbD0iI2ZmZiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+PHRleHQgeD0iMTYiIHk9IjIzIj4xPC90ZXh0Pjx0ZXh0IHg9IjE2IiB5PSIzNyIgb3BhY2l0eT0iMC44NSI+MjwvdGV4dD48dGV4dCB4PSIxNiIgeT0iNTEiIG9wYWNpdHk9IjAuNjUiPjM8L3RleHQ+PC9nPjxnIGZpbGw9IiNmZmYiPjxyZWN0IHg9IjI1IiB5PSIxNSIgd2lkdGg9IjI2IiBoZWlnaHQ9IjYiIHJ4PSIzIi8+PHJlY3QgeD0iMjUiIHk9IjI5IiB3aWR0aD0iMjIiIGhlaWdodD0iNiIgcng9IjMiIG9wYWNpdHk9IjAuODUiLz48cmVjdCB4PSIyNSIgeT0iNDMiIHdpZHRoPSIxNyIgaGVpZ2h0PSI2IiByeD0iMyIgb3BhY2l0eT0iMC42NSIvPjwvZz48L3N2Zz4=
 // @include      /^https?:\/\/(www\.|m\.)?google\.[a-z.]+\/search/
 // @run-at       document-idle
 // @noframes
@@ -57,7 +57,7 @@
 
   function getStartIndex() {
     const start = parseInt(new URLSearchParams(location.search).get('start'), 10);
-    return (Number.isNaN(start) ? 0 : start) + 1;
+    return (Number.isNaN(start) ? 0 : Math.max(0, start)) + 1;
   }
 
   function isOrganic(heading, seenAnchors) {
@@ -134,7 +134,21 @@
   };
 
   numberResults();
-  new MutationObserver(schedule).observe(document.body, {
+  const root =
+    document.getElementById('center_col') ||
+    document.getElementById('rcnt') ||
+    document.getElementById('main') ||
+    document.body;
+  new MutationObserver((records) => {
+    for (const r of records) {
+      for (const node of r.addedNodes) {
+        if (node.nodeType === 1) return schedule();
+      }
+      for (const node of r.removedNodes) {
+        if (node.nodeType === 1) return schedule();
+      }
+    }
+  }).observe(root, {
     childList: true,
     subtree: true
   });

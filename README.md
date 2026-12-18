@@ -34,30 +34,6 @@ And then nobody had.
 
 ---
 
-## Installation
-
-### Step 1
-
-Install a userscript manager:
-- [Violentmonkey](https://violentmonkey.github.io/)
-- [Tampermonkey](https://www.tampermonkey.net/)
-
-### Step 2
-
-Click any script name below to open it. Your manager will detect it automatically.
-
-### Step 3
-
-Click **Install**.
-
-### Step 4
-
-Forget it exists.
-
-The best script is the one you never have to think about again.
-
----
-
 ## Scripts
 
 Click any script name to install.
@@ -85,24 +61,49 @@ Click any script name to install.
 
 | Script | Description |
 | :--- | :--- |
-| [YouTube One-Click Downloader](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20One-Click%20Downloader.user.js) | Audio (MP3) and video (MP4) download button on YouTube. |
+| [YouTube Player Controls (Speed + Download)](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20Player%20Controls%20%28Speed%20%2B%20Download%29.user.js) | Unified playback speed control and one-click MP3/MP4 downloader on mobile and desktop YouTube. |
 | [Return YouTube Dislike](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/Return%20YouTube%20Dislike.user.js) | Restores dislike counts using the RYD API. |
 | [YouTube Music: Audio Only](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20Music-%20Audio%20Only.user.js) | Stops video streams on YouTube Music to save bandwidth. |
 | [Hide YouTube Music Mini-Player](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/Hide%20YouTube%20Music%20Mini-Player.user.js) | Hides the mini-player tray on YouTube Music. |
 | [YouTube CPU Tamer by AnimationFrame](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20CPU%20Tamer%20by%20AnimationFrame.user.js) | Reduces CPU usage and energy consumption while playing videos. |
-| [YouTube Time Remaining](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/youtube-time-remaining.user.js) | Shows playback time remaining, adjusted for the current playback speed. |
+| [YouTube Time Remaining](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20Time%20Remaining.user.js) | Shows playback time remaining, adjusted for the current playback speed. |
 | [YouTube Mobile Auto Unmute (Videos + Shorts only)](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20Mobile%20Auto%20Unmute%20%28Videos%20%2B%20Shorts%20only%29.user.js) | Keeps feed previews muted and unmutes videos and Shorts on YouTube. |
-| [YouTube Speed Button (Mobile: Shorts + Videos)](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20Speed%20Button%20%28Mobile%20-%20Shorts%20%2B%20Videos%29.user.js) | Speed control button on m.youtube.com Shorts and video pages. |
 | [YouTube Intent Gate](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20Intent%20Gate.user.js) | Pauses the homepage feed behind an intent countdown gate and limits endless Shorts scrolling. |
 | [YouTube Premium Logo (Desktop)](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20Premium%20Logo%20%28Desktop%29.user.js) | Replaces logo with Premium logo and hides upgrade nag. |
-| [Youtube Premium Logo (Mobile)](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/Youtube%20Premium%20Logo%20%28Mobile%29.user.js) | Replaces logo with Premium logo on m.youtube.com. |
+| [YouTube Premium Logo (Mobile)](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20Premium%20Logo%20%28Mobile%29.user.js) | Replaces logo with Premium logo on m.youtube.com. |
 
 ### Utilities
 
 | Script | Description |
 | :--- | :--- |
+| [Clean URL (Tracking Stripper)](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/Clean%20URL%20%28Tracking%20Stripper%29.user.js) | Strips tracking parameters (`utm_*`, `fbclid`, `gclid`, `igsh`, YouTube/Spotify `si`, etc.) from URLs. |
+| [Direct Links (Redirect Unwrapper)](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/Direct%20Links%20%28Redirect%20Unwrapper%29.user.js) | Unwraps outbound redirect links (YouTube, Facebook, Instagram, Reddit, LinkedIn, Steam, Outlook, VK, Google). |
+| [Enable Text Selection & Right-Click](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/Enable%20Text%20Selection%20%26%20Right-Click.user.js) | Press `Alt+Shift+C` (or menu toggle) to unlock selection, copy, and right-click on restrictive sites. |
 | [Show Password on Hover](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/Show%20Password%20on%20Hover.user.js) | Reveals password fields while hovering. |
-| [WhatsApp Web - Clean UI](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/WhatsApp%20Web%20-%20Clean%20UI.user.js) | Removes clutter and badges from WhatsApp Web. |
+
+---
+
+## Installation
+
+### Step 1
+
+Install a userscript manager:
+- [Violentmonkey](https://violentmonkey.github.io/)
+- [Tampermonkey](https://www.tampermonkey.net/)
+
+### Step 2
+
+Click any script name above to open it. Your manager will detect it automatically.
+
+### Step 3
+
+Click **Install**.
+
+### Step 4
+
+Forget it exists.
+
+The best script is the one you never have to think about again.
 
 ---
 

@@ -6,8 +6,8 @@
 // @author       Adish08
 // @homepageURL  https://github.com/Adish08/ScriptNest
 // @supportURL   https://github.com/Adish08/ScriptNest/issues
-// @updateURL    https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/youtube-time-remaining.user.js
-// @downloadURL  https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/youtube-time-remaining.user.js
+// @updateURL    https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20Time%20Remaining.user.js
+// @downloadURL  https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20Time%20Remaining.user.js
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiNGRjAwMDAiLz48cGF0aCBkPSJNMjAgMTQuNVYyMUMyMCAyNi4yIDI2IDI5LjUgMjkuMiAzMkMyNiAzNC41IDIwIDM3LjggMjAgNDNWNDkuNUg0NFY0M0M0NCAzNy44IDM4IDM0LjUgMzQuOCAzMkMzOCAyOS41IDQ0IDI2LjIgNDQgMjFWMTQuNVoiIGZpbGw9IiNGRkZGRkYiLz48cGF0aCBkPSJNMjMuOCAxNS41VjIwLjhDMjMuOCAyNC40IDI4LjQgMjcuMiAzMiAyOS42QzM1LjYgMjcuMiA0MC4yIDI0LjQgNDAuMiAyMC44VjE1LjVaIiBmaWxsPSIjRkYwMDAwIi8+PHJlY3QgeD0iMTYiIHk9IjExIiB3aWR0aD0iMzIiIGhlaWdodD0iNC41IiByeD0iMi4yNSIgZmlsbD0iI0ZGRkZGRiIvPjxyZWN0IHg9IjE2IiB5PSI0OC41IiB3aWR0aD0iMzIiIGhlaWdodD0iNC41IiByeD0iMi4yNSIgZmlsbD0iI0ZGRkZGRiIvPjwvc3ZnPg==
 // @match        https://www.youtube.com/*
 // @match        https://m.youtube.com/*
