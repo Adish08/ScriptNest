@@ -1,12 +1,12 @@
 // ==UserScript==
 // @name         YouTube Intent Gate
 // @namespace    yt-intent-gate
-// @version      2.2.1
+// @version      3.0.2
 // @author       adish08
 // @updateURL    https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20Intent%20Gate.user.js
 // @downloadURL  https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/YouTube%20Intent%20Gate.user.js
-// @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiNmMDMiLz48cGF0aCBkPSJNMzIgMTBhMjIgMjIgMCAxIDAgMCA0NCAyMiAyMiAwIDEgMCAwLTQ0em0wIDUuNWExNi41IDE2LjUgMCAxIDEgMCAzMyAxNi41IDE2LjUgMCAxIDEgMC0zM3oiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjMyIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiLz48cGF0aCBkPSJNMzIgMTBBMjIgMjIgMCAxIDEgMTAgMzJMMTUuNSAzMkExNi41IDE2LjUgMCAxIDAgMzIgMTUuNVoiIGZpbGw9IiNmZmYiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjEyLjc1IiByPSIyLjc1IiBmaWxsPSIjZmZmIi8+PGNpcmNsZSBjeD0iMTIuNzUiIGN5PSIzMiIgcj0iMi43NSIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0yNy41IDI0LjVMNDAuNSAzMiAyNy41IDM5LjVaIiBmaWxsPSIjZmZmIi8+PC9zdmc+
-// @description  Removes Shorts (nav, shelves, redirects) and hides the homepage feed behind a 21s "What did you come here to do?" gate. Unhook-style: CSS-only hide/reveal, DOM is never torn down.
+// @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0Ij48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNCIgZmlsbD0iI2YwMyIvPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0xMyA5cTggMSAxNCA3YTI3IDI3IDAgMCAxIDEwIDBxNi02IDE0LTcgMCA4LTMgMTMgMTEgMTIgMCAyMCAwIDE1LTE2IDE1VDE2IDQyUTUgMzQgMTYgMjJxLTMtNS0zLTEzWiIvPjxnIGZpbGw9IiNmMDMiPjxjaXJjbGUgY3g9IjIyIiBjeT0iMzAiIHI9IjYuNSIvPjxjaXJjbGUgY3g9IjQyIiBjeT0iMzAiIHI9IjYuNSIvPjxwYXRoIGQ9Ik0yOSAzNGg2bC0zIDV6bS0xIDggMTAgNS0xMCA1WiIvPjwvZz48ZyBmaWxsPSJ3aGl0ZSI+PGNpcmNsZSBjeD0iMjAiIGN5PSIyOCIgcj0iMS43Ii8+PGNpcmNsZSBjeD0iNDAiIGN5PSIyOCIgcj0iMS43Ii8+PC9nPjwvc3ZnPgo=
+// @description  Pause before opening Home, hide Shorts navigation and take 30-second breaks while watching Shorts.
 // @match        https://www.youtube.com/*
 // @match        https://m.youtube.com/*
 // @run-at       document-start
@@ -14,874 +14,640 @@
 // @noframes
 // ==/UserScript==
 
-
 (() => {
   'use strict';
-
   if (window.__ytIntentGateLoaded) return;
   window.__ytIntentGateLoaded = true;
 
-  /* ------------------------------------------------------------------ *
-   * CONFIG
-   * ------------------------------------------------------------------ */
+  // Edit defaults here. Zero unlock TTL means until the tab closes.
   const CONFIG = {
-    COUNTDOWN_SECONDS: 21,
-    // After unlocking, the feed stays open for this many minutes (per tab).
-    // 0 = stays unlocked for the whole tab session.
-    UNLOCK_TTL_MINUTES: 30,
-    KEEP_MOBILE_BOTTOM_NAV: true, // keep bottom bar (Subscriptions etc.) usable on mobile
-    PAUSE_WHEN_TAB_HIDDEN: true,  // countdown only runs while the tab is visible
-    REDIRECT_SHORTS: false,       // false = keep Shorts opening normally as Shorts!
-    // Shorts handling: keep Shorts visible, but gate scrolling after N scrolls.
-    HIDE_SHORTS_NAV: false,       // set true to also hide the Shorts nav entry
-    HIDE_SHORTS_CONTENT: false,   // set true to hide Shorts shelves/results
-    LIMIT_SHORTS: true,           // enable the scroll limiter
-    SHORTS_MAX_SCROLLS: 3,        // allow this many scrolls before the warning
-    SHORTS_COOLDOWN_SECONDS: 30,  // timer shown after the limit is hit
+    HOME: {
+      ENABLED: true, COUNTDOWN_SECONDS: 21, UNLOCK_TTL_MINUTES: 15,
+      SHOW_SUBSCRIPTIONS: true,
+      SHOW_WATCH_LATER: true, SHOW_HISTORY: true,
+    },
+    SHORTS: {
+      ENABLED: true, HIDE_NAV: true, HIDE_CONTENT: false, REDIRECT: false,
+      MAX_SCROLLS: 5, MAX_WATCH_SECONDS: 180, // 0 disables that trigger
+      PROGRESSIVE_COOLDOWN: false, COOLDOWNS: [30],
+      RESET_MINUTES: 60, PERSIST_ON_REFRESH: true, SYNC_ACROSS_TABS: true,
+      PAUSE_VIDEO: true, RESUME_AFTER_CONTINUE: true,
+    },
+    BEHAVIOUR: {
+      PAUSE_WHEN_HIDDEN: true, KEEP_MOBILE_BOTTOM_NAV: true, RESPECT_REDUCED_MOTION: true,
+    },
+    FOCUS_MODE: {
+      ENABLED: false, HIDE_HOME_FEED: true, HIDE_SHORTS: true,
+      HIDE_RECOMMENDATIONS: true, HIDE_END_SCREENS: true,
+      HIDE_COMMENTS: false, DISABLE_AUTOPLAY: true, ALLOW_PLAYLISTS: true,
+    },
+    DISTRACTIONS: {
+      HIDE_RECOMMENDATIONS: false, HIDE_END_SCREENS: false,
+      HIDE_COMMENTS: false, DISABLE_AUTOPLAY: false,
+    },
+    STATS: { ENABLED: false, RETENTION_DAYS: 30 },
+    DEBUG: false,
   };
-
-  const ATTR = 'yt-gate-active';
-  const ROOT_ID = 'yt-gate-root';
-  const STYLE_ID = 'yt-gate-style';
-  const STORE_KEY = 'yt-gate:unlockedAt';
-  const IS_MOBILE = location.hostname === 'm.youtube.com';
-  const SVG_NS = 'http://www.w3.org/2000/svg';
-  const RING_R = 54;
-  const RING_C = 2 * Math.PI * RING_R;
-
-  /* ------------------------------------------------------------------ *
-   * CSS  (each selector is its own rule so one unsupported selector
-   * can never invalidate the others)
-   * ------------------------------------------------------------------ */
-  const hideRules = (list) => list.map((s) => `${s}{display:none!important}`).join('\n');
-
-  const SHORTS_NAV = [
-    'ytd-guide-entry-renderer:has(a[href^="/shorts"])',
-    'ytd-mini-guide-entry-renderer:has(a[href^="/shorts"])',
-    'ytd-mini-guide-entry-renderer[aria-label="Shorts"]',
-    'ytm-pivot-bar-item-renderer:has(.pivot-shorts)',
-    'ytm-pivot-bar-item-renderer:has(a[href^="/shorts"])',
-    'ytm-pivot-bar-item-renderer:has([aria-label="Shorts"])',
-  ];
-
-  const SHORTS_CONTENT = [
-    'ytd-reel-shelf-renderer',
-    'ytd-rich-shelf-renderer[is-shorts]',
-    'ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts])',
-    'ytd-rich-section-renderer:has(ytd-reel-shelf-renderer)',
-    'ytd-video-renderer:has(a[href^="/shorts/"])',
-    'ytd-grid-video-renderer:has(a[href^="/shorts/"])',
-    'ytd-compact-video-renderer:has(a[href^="/shorts/"])',
-    'ytd-rich-item-renderer:has(a[href^="/shorts/"])',
-    'yt-lockup-view-model:has(a[href^="/shorts/"])',
-    'ytm-reel-shelf-renderer',
-    'ytm-shorts-lockup-view-model',
-    'ytm-shorts-lockup-view-model-v2',
-    'ytm-item-section-renderer:has(ytm-reel-shelf-renderer)',
-    'ytm-video-with-context-renderer:has(a[href^="/shorts/"])',
-    'ytm-rich-item-renderer:has(a[href^="/shorts/"])',
-    'yt-tab-shape[tab-title="Shorts"]',
-  ];
-
-  // Feed hiding: attached to an <html> attribute, never touches the DOM tree.
-  const GATE_HIDE = [
-    `html[${ATTR}] ytd-browse[page-subtype="home"]`,
-    `html[${ATTR}] ytd-browse:not([page-subtype])`,
-    `html[${ATTR}] ytm-browse`,
-    `html[${ATTR}] ytd-mini-guide-renderer`,
-  ];
-
-  const GATE_CSS = `
-#${ROOT_ID}{
-  position:fixed;left:0;right:0;
-  top:var(--yt-gate-top,56px);
-  bottom:var(--yt-gate-bottom,0px);
-  z-index:2010;display:none;align-items:center;justify-content:center;
-  overflow:auto;box-sizing:border-box;padding:24px 16px;
-  background:var(--yt-spec-base-background,#fff);
-  color:var(--yt-spec-text-primary,#0f0f0f);
-  font-family:"Roboto","Arial",sans-serif;
-  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
-}
-@media (prefers-color-scheme:dark){
-  #${ROOT_ID}{
-    background:var(--yt-spec-base-background,#0f0f0f);
-    color:var(--yt-spec-text-primary,#f1f1f1);
+  const { HOME: H, SHORTS: S, BEHAVIOUR: B, FOCUS_MODE: F, STATS: T } = CONFIG;
+  const option = key => CONFIG.DISTRACTIONS[key] || (F.ENABLED && F[key]);
+  const focusHome = F.ENABLED && F.HIDE_HOME_FEED;
+  const focusShorts = F.ENABLED && F.HIDE_SHORTS;
+  const mobile = location.hostname === 'm.youtube.com';
+  const homeKey = 'yt-gate:unlockedAt';
+  const shortKey = 'yt-gate:shorts-v3';
+  const statsKey = 'yt-gate:daily-v3';
+  const log = (...args) => { if (CONFIG.DEBUG) console.debug('[yt-gate]', ...args); };
+  const $ = selector => document.querySelector(selector);
+  const memory = new Map();
+  function storage(name) {
+    try { return window[name]; } catch { return null; }
   }
-}
-html[${ATTR}] #${ROOT_ID}{display:flex}
-#${ROOT_ID} *{box-sizing:border-box}
-#${ROOT_ID} .yt-gate-card{
-  display:flex;flex-direction:column;align-items:center;text-align:center;
-  gap:14px;width:100%;max-width:480px;margin:auto;
-}
-#${ROOT_ID} .yt-gate-mascot{width:124px;height:auto;animation:yt-gate-bob 3.2s ease-in-out infinite}
-#${ROOT_ID} .yt-gate-eye{transform-box:fill-box;transform-origin:center;animation:yt-gate-blink 4s infinite}
-#${ROOT_ID} .yt-gate-title{margin:0;font-size:28px;line-height:36px;font-weight:700}
-#${ROOT_ID} .yt-gate-copy{
-  margin:0;font-size:14px;line-height:21px;max-width:400px;
-  color:var(--yt-spec-text-secondary,#606060);
-}
-#${ROOT_ID} .yt-gate-ring-wrap{position:relative;width:156px;height:156px;margin:6px 0}
-#${ROOT_ID} .yt-gate-ring{width:100%;height:100%;display:block}
-#${ROOT_ID} .yt-gate-ring-bg{stroke:var(--yt-spec-10-percent-layer,rgba(128,128,128,.28))}
-#${ROOT_ID} .yt-gate-ring-fg{
-  stroke:var(--yt-spec-brand-button-background,#cc0000);
-  transition:stroke-dashoffset .12s linear,stroke .3s ease;
-}
-#${ROOT_ID}.yt-gate-done .yt-gate-ring-fg{stroke:#2ba640}
-#${ROOT_ID} .yt-gate-count{
-  position:absolute;inset:0;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;
-}
-#${ROOT_ID} .yt-gate-num{font-size:46px;line-height:48px;font-weight:500;font-variant-numeric:tabular-nums}
-#${ROOT_ID} .yt-gate-unit{font-size:12px;color:var(--yt-spec-text-secondary,#606060)}
-#${ROOT_ID} .yt-gate-status{margin:0;min-height:20px;font-size:14px;font-weight:500}
-#${ROOT_ID} .yt-gate-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px}
-#${ROOT_ID} .yt-gate-btn{
-  appearance:none;-webkit-appearance:none;border:0;cursor:pointer;
-  height:36px;padding:0 16px;border-radius:18px;
-  font:500 14px/36px "Roboto","Arial",sans-serif;
-  background:var(--yt-spec-badge-chip-background,rgba(128,128,128,.18));
-  color:inherit;
-}
-#${ROOT_ID} .yt-gate-btn:hover{background:var(--yt-spec-button-chip-background-hover,rgba(128,128,128,.3))}
-#${ROOT_ID} .yt-gate-btn-primary{
-  background:var(--yt-spec-text-primary,#0f0f0f);
-  color:var(--yt-spec-text-primary-inverse,#fff);
-}
-#${ROOT_ID} .yt-gate-btn-primary:hover{background:var(--yt-spec-text-primary,#0f0f0f);opacity:.85}
-#${ROOT_ID} .yt-gate-btn:disabled{opacity:.35;cursor:not-allowed}
-@keyframes yt-gate-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-@keyframes yt-gate-blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
-@media (max-width:600px){
-  #${ROOT_ID}{padding:16px 12px}
-  #${ROOT_ID} .yt-gate-title{font-size:22px;line-height:28px}
-  #${ROOT_ID} .yt-gate-mascot{width:96px}
-  #${ROOT_ID} .yt-gate-ring-wrap{width:132px;height:132px}
-  #${ROOT_ID} .yt-gate-num{font-size:38px;line-height:40px}
-}
-@media (prefers-reduced-motion:reduce){
-  #${ROOT_ID} .yt-gate-mascot,#${ROOT_ID} .yt-gate-eye{animation:none}
-  #${ROOT_ID} .yt-gate-ring-fg{transition:none}
-}
-`;
-
-  // Shorts scroll-limit overlay CSS
-  const SHORTS_LIMIT_CSS = `
-html[yt-shorts-limited],
-html[yt-shorts-limited] #shorts-container,
-html[yt-shorts-limited] ytd-shorts,
-html[yt-shorts-limited] ytm-reel-shelf-renderer{
-  overflow:hidden!important;
-  touch-action:none!important;
-}
-#yt-shorts-limit-root{
-  position:fixed;inset:0;z-index:2147483647;
-  display:none;align-items:center;justify-content:center;
-  background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);
-  padding:24px;box-sizing:border-box;
-  font-family:"Roboto","Arial",sans-serif;
-}
-html[yt-shorts-limited] #yt-shorts-limit-root{display:flex}
-#yt-shorts-limit-root *{box-sizing:border-box}
-#yt-shorts-limit-root .yt-gate-card{
-  background:var(--yt-spec-base-background,#fff);
-  color:var(--yt-spec-text-primary,#0f0f0f);
-  border-radius:16px;padding:26px 22px;
-  max-width:440px;width:100%;
-  display:flex;flex-direction:column;align-items:center;text-align:center;
-  box-shadow:0 8px 32px rgba(0,0,0,0.35);
-}
-@media (prefers-color-scheme:dark){
-  #yt-shorts-limit-root .yt-gate-card{
-    background:var(--yt-spec-base-background,#0f0f0f);
-    color:var(--yt-spec-text-primary,#f1f1f1);
+  const local = storage('localStorage'), session = storage('sessionStorage');
+  const store = !S.PERSIST_ON_REFRESH ? null : S.SYNC_ACROSS_TABS ? local || session : session;
+  function read(db, key, fallback) {
+    if (memory.has(key)) return memory.get(key);
+    try { return JSON.parse(db?.getItem(key) || 'null') ?? fallback; }
+    catch { return fallback; }
   }
-}
-#yt-shorts-limit-root .yt-gate-mascot{width:88px;height:auto;margin-bottom:8px;animation:yt-gate-bob 3.2s ease-in-out infinite}
-#yt-shorts-limit-root .yt-gate-eye{transform-box:fill-box;transform-origin:center;animation:yt-gate-blink 4s infinite}
-#yt-shorts-limit-root .yt-gate-title{margin:0 0 8px;font-size:22px;line-height:28px;font-weight:700}
-#yt-shorts-limit-root .yt-gate-copy{
-  margin:0 0 12px;font-size:14px;line-height:21px;
-  color:var(--yt-spec-text-secondary,#606060);
-}
-#yt-shorts-limit-root .yt-gate-ring-wrap{position:relative;width:124px;height:124px;margin:8px 0 12px}
-#yt-shorts-limit-root .yt-gate-ring{width:100%;height:100%;display:block}
-#yt-shorts-limit-root .yt-gate-ring-bg{stroke:var(--yt-spec-10-percent-layer,rgba(128,128,128,.28))}
-#yt-shorts-limit-root .yt-gate-ring-fg{
-  stroke:var(--yt-spec-brand-button-background,#cc0000);
-  transition:stroke-dashoffset .12s linear,stroke .3s ease;
-}
-#yt-shorts-limit-root.yt-gate-done .yt-gate-ring-fg{stroke:#2ba640}
-#yt-shorts-limit-root .yt-gate-count{
-  position:absolute;inset:0;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;
-}
-#yt-shorts-limit-root .yt-gate-num{font-size:38px;line-height:40px;font-weight:500;font-variant-numeric:tabular-nums}
-#yt-shorts-limit-root .yt-gate-unit{font-size:12px;color:var(--yt-spec-text-secondary,#606060)}
-#yt-shorts-limit-root .yt-gate-status{margin:0 0 14px;font-size:14px;font-weight:500;min-height:20px}
-#yt-shorts-limit-root .yt-gate-actions{display:flex;gap:8px;justify-content:center;margin-top:4px;flex-wrap:wrap}
-#yt-shorts-limit-root .yt-gate-btn{
-  appearance:none;border:0;cursor:pointer;height:36px;padding:0 16px;border-radius:18px;
-  font:500 14px/36px "Roboto","Arial",sans-serif;
-  background:var(--yt-spec-badge-chip-background,rgba(128,128,128,.18));
-  color:inherit;
-}
-#yt-shorts-limit-root .yt-gate-btn:hover{background:var(--yt-spec-button-chip-background-hover,rgba(128,128,128,.3))}
-#yt-shorts-limit-root .yt-gate-btn-primary{
-  background:var(--yt-spec-text-primary,#0f0f0f);
-  color:var(--yt-spec-text-primary-inverse,#fff);
-}
-#yt-shorts-limit-root .yt-gate-btn-primary:hover{opacity:.85}
-#yt-shorts-limit-root .yt-gate-btn:disabled{opacity:.35;cursor:not-allowed}
-@media (max-width:600px){
-  #yt-shorts-limit-root .yt-gate-title{font-size:18px;line-height:24px}
-  #yt-shorts-limit-root .yt-gate-ring-wrap{width:104px;height:104px}
-  #yt-shorts-limit-root .yt-gate-num{font-size:32px}
-}
-`;
-
-  function buildCSS() {
-    return [
-      CONFIG.HIDE_SHORTS_NAV ? hideRules(SHORTS_NAV) : '',
-      CONFIG.HIDE_SHORTS_CONTENT ? hideRules(SHORTS_CONTENT) : '',
-      hideRules(GATE_HIDE),
-      GATE_CSS,
-      SHORTS_LIMIT_CSS,
-    ].join('\n');
-  }
-
-  /* ------------------------------------------------------------------ *
-   * Storage (sessionStorage with in-memory fallback)
-   * ------------------------------------------------------------------ */
-  let memUnlockedAt = 0;
-  function readUnlockedAt() {
+  function write(db, key, value) {
     try {
-      const v = Number(sessionStorage.getItem(STORE_KEY));
-      return v || memUnlockedAt;
-    } catch (_) { return memUnlockedAt; }
+      if (!db) throw Error('Storage unavailable');
+      db.setItem(key, JSON.stringify(value));
+      memory.delete(key);
+    } catch { memory.set(key, value); }
   }
-  function writeUnlockedAt(ts) {
-    memUnlockedAt = ts;
-    try { sessionStorage.setItem(STORE_KEY, String(ts)); } catch (_) { /* ignore */ }
+  function day(d = new Date()) {
+    return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2,'0')).join('-');
   }
-  function isUnlocked() {
-    const t = readUnlockedAt();
-    if (!t) return false;
-    if (CONFIG.UNLOCK_TTL_MINUTES === 0) return true;
-    return Date.now() - t < CONFIG.UNLOCK_TTL_MINUTES * 60000;
-  }
-
-  /* ------------------------------------------------------------------ *
-   * Safe DOM builders (no innerHTML -> Trusted Types safe)
-   * ------------------------------------------------------------------ */
-  function h(tag, opts = {}, kids = []) {
-    const el = document.createElement(tag);
-    if (opts.cls) el.className = opts.cls;
-    if (opts.text != null) el.textContent = opts.text;
-    if (opts.attrs) for (const [k, v] of Object.entries(opts.attrs)) el.setAttribute(k, v);
-    if (opts.on) for (const [k, v] of Object.entries(opts.on)) el.addEventListener(k, v);
-    for (const k of kids) el.appendChild(k);
-    return el;
-  }
-  function s(tag, attrs = {}, kids = []) {
-    const el = document.createElementNS(SVG_NS, tag);
-    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
-    for (const k of kids) el.appendChild(k);
-    return el;
+  function stat(key, amount = 1) {
+    if (!T.ENABLED) return;
+    const all = read(local, statsKey, {});
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - Math.max(1, T.RETENTION_DAYS) + 1);
+    for (const date of Object.keys(all)) if (date < day(cutoff)) delete all[date];
+    const today = all[day()] ||= {};
+    today[key] = (today[key] || 0) + amount;
+    write(local, statsKey, all);
   }
 
-  /* ------------------------------------------------------------------ *
-   * Mascot (redesigned: cohesive character owl on a branch with glasses)
-   * ------------------------------------------------------------------ */
-  function buildMascot() {
-    return s('svg', { class: 'yt-gate-mascot', viewBox: '0 0 120 120', 'aria-hidden': 'true' }, [
-      // Soft drop shadow
-      s('ellipse', { cx: 60, cy: 112, rx: 34, ry: 4, fill: 'rgba(0,0,0,0.18)' }),
-
-      // Perch branch + leaves
-      s('rect', { x: 18, y: 97, width: 84, height: 7, rx: 3.5, fill: '#6d4c41' }),
-      s('path', { d: 'M18 100.5 H102', stroke: '#4e342e', 'stroke-width': 1.5 }),
-      s('path', { d: 'M24 97 C16 91 15 82 24 85 C29 87 28 94 24 97 Z', fill: '#43a047' }),
-      s('path', { d: 'M96 97 C104 91 105 82 96 85 C91 87 92 94 96 97 Z', fill: '#66bb6a' }),
-
-      // Left & right ear tufts
-      s('path', { d: 'M30 34 L20 15 L44 24 Z', fill: '#3949ab' }),
-      s('path', { d: 'M90 34 L100 15 L76 24 Z', fill: '#3949ab' }),
-
-      // Main unified owl body
-      s('rect', { x: 24, y: 20, width: 72, height: 78, rx: 34, fill: '#3949ab' }),
-
-      // Forehead crown shading
-      s('path', { d: 'M46 20 H74 L60 33 Z', fill: '#283593' }),
-
-      // Cream belly patch + feather chevrons
-      s('ellipse', { cx: 60, cy: 74, rx: 24, ry: 21, fill: '#eef2ff' }),
-      s('path', {
-        d: 'M51 67 L55 71 L59 67 M61 67 L65 71 L69 67 M47 76 L51 80 L55 76 M56 77 L60 81 L64 77 M65 76 L69 80 L73 76 M53 86 L57 90 L61 86 M61 86 L65 90 L69 86',
-        fill: 'none', stroke: '#9fa8da', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
-      }),
-
-      // Tucked side wings
-      s('path', { d: 'M25 46 C14 58 16 82 31 90 C31 74 30 58 25 46 Z', fill: '#283593' }),
-      s('path', { d: 'M95 46 C106 58 104 82 89 90 C89 74 90 58 95 46 Z', fill: '#283593' }),
-
-      // Dual-circle facial disc
-      s('circle', { cx: 45, cy: 46, r: 16, fill: '#eef2ff' }),
-      s('circle', { cx: 75, cy: 46, r: 16, fill: '#eef2ff' }),
-
-      // Blinking eyes group (sclera + iris + pupil + catchlights blink together)
-      s('g', { class: 'yt-gate-eye' }, [
-        s('circle', { cx: 45, cy: 46, r: 11.5, fill: '#ffffff' }),
-        s('circle', { cx: 75, cy: 46, r: 11.5, fill: '#ffffff' }),
-        s('circle', { cx: 45, cy: 46, r: 8.5, fill: '#ffb300' }),
-        s('circle', { cx: 75, cy: 46, r: 8.5, fill: '#ffb300' }),
-        s('circle', { cx: 45, cy: 46, r: 5, fill: '#1a237e' }),
-        s('circle', { cx: 75, cy: 46, r: 5, fill: '#1a237e' }),
-        s('circle', { cx: 48, cy: 43, r: 2.3, fill: '#ffffff' }),
-        s('circle', { cx: 78, cy: 43, r: 2.3, fill: '#ffffff' }),
-        s('circle', { cx: 42.5, cy: 48.5, r: 1.1, fill: '#ffffff' }),
-        s('circle', { cx: 72.5, cy: 48.5, r: 1.1, fill: '#ffffff' }),
-      ]),
-
-      // Wise glasses frames + bridge
-      s('circle', { cx: 45, cy: 46, r: 14, fill: 'none', stroke: '#ff7043', 'stroke-width': 2.5 }),
-      s('circle', { cx: 75, cy: 46, r: 14, fill: 'none', stroke: '#ff7043', 'stroke-width': 2.5 }),
-      s('path', { d: 'M59 45 Q60 43 61 45', fill: 'none', stroke: '#ff7043', 'stroke-width': 2.5, 'stroke-linecap': 'round' }),
-
-      // Focused brow lines
-      s('path', { d: 'M32 32 Q45 36 55 34', fill: 'none', stroke: '#1a237e', 'stroke-width': 3, 'stroke-linecap': 'round' }),
-      s('path', { d: 'M88 32 Q75 36 65 34', fill: 'none', stroke: '#1a237e', 'stroke-width': 3, 'stroke-linecap': 'round' }),
-
-      // Diamond beak
-      s('path', { d: 'M55 52 L60 48 L65 52 L60 61 Z', fill: '#ffa000' }),
-      s('path', { d: 'M55 52 L60 48 L60 61 Z', fill: '#ffb300' }),
-
-      // Talons gripping the branch
-      s('g', { fill: '#ffa000' }, [
-        s('rect', { x: 40, y: 93, width: 3.5, height: 8, rx: 1.75 }),
-        s('rect', { x: 44.5, y: 92, width: 3.5, height: 9, rx: 1.75 }),
-        s('rect', { x: 49, y: 93, width: 3.5, height: 8, rx: 1.75 }),
-        s('rect', { x: 67.5, y: 93, width: 3.5, height: 8, rx: 1.75 }),
-        s('rect', { x: 72, y: 92, width: 3.5, height: 9, rx: 1.75 }),
-        s('rect', { x: 76.5, y: 93, width: 3.5, height: 8, rx: 1.75 }),
-      ]),
-    ]);
-  }
-
-  /* ------------------------------------------------------------------ *
-   * Gate UI (homepage intent gate)
-   * ------------------------------------------------------------------ */
-  const ui = { root: null, num: null, fg: null, status: null, unlockBtn: null, unit: null };
-  const state = { engaged: false, running: false, done: false, remainingMs: 0, last: 0, timer: 0, lastShown: -1 };
-
-  function ensureUI() {
-    if (ui.root && ui.root.isConnected) return true;
-    if (!document.body) return false;
-
-    const num = h('div', { cls: 'yt-gate-num', text: String(CONFIG.COUNTDOWN_SECONDS) });
-    const unit = h('div', { cls: 'yt-gate-unit', text: 'seconds' });
-    const fg = s('circle', {
-      class: 'yt-gate-ring-fg', cx: 60, cy: 60, r: RING_R, fill: 'none',
-      'stroke-width': 8, 'stroke-linecap': 'round',
-      'stroke-dasharray': RING_C.toFixed(2), 'stroke-dashoffset': '0',
-      transform: 'rotate(-90 60 60)',
-    });
-    const ring = s('svg', { class: 'yt-gate-ring', viewBox: '0 0 120 120', 'aria-hidden': 'true' }, [
-      s('circle', { class: 'yt-gate-ring-bg', cx: 60, cy: 60, r: RING_R, fill: 'none', 'stroke-width': 8 }),
-      fg,
-    ]);
-    const ringWrap = h('div', { cls: 'yt-gate-ring-wrap' }, [
-      ring,
-      h('div', { cls: 'yt-gate-count' }, [num, unit]),
-    ]);
-
-    const status = h('p', {
-      cls: 'yt-gate-status',
-      text: 'Breathe. The feed unlocks when the timer ends.',
-      attrs: { 'aria-live': 'polite' },
-    });
-
-    const unlockBtn = h('button', {
-      cls: 'yt-gate-btn yt-gate-btn-primary',
-      text: 'Open my feed',
-      attrs: { type: 'button', disabled: '' },
-      on: { click: unlock },
-    });
-
-    const actions = h('div', { cls: 'yt-gate-actions' }, [
-      h('button', { cls: 'yt-gate-btn', text: 'Search', attrs: { type: 'button' }, on: { click: focusSearch } }),
-      h('button', {
-        cls: 'yt-gate-btn', text: 'Subscriptions', attrs: { type: 'button' },
-        on: { click: () => goTo('/feed/subscriptions') },
-      }),
-      unlockBtn,
-    ]);
-
-    const card = h('div', { cls: 'yt-gate-card' }, [
-      buildMascot(),
-      h('h1', { cls: 'yt-gate-title', text: 'What did you come here to do?' }),
-      h('p', {
-        cls: 'yt-gate-copy',
-        text: 'Have one specific thing in mind: a video, a topic, a person to catch up with. ' +
-              'If you cannot name it, the feed is not what you need right now.',
-      }),
-      ringWrap,
-      status,
-      actions,
-    ]);
-
-    const root = h('div', { attrs: { id: ROOT_ID, role: 'region', 'aria-label': 'Intent gate' } }, [card]);
-    document.body.appendChild(root);
-
-    Object.assign(ui, { root, num, fg, status, unlockBtn, unit });
-    return true;
-  }
-
-  function resetUI() {
-    if (!ui.root) return;
-    ui.root.classList.remove('yt-gate-done');
-    ui.unlockBtn.setAttribute('disabled', '');
-    ui.status.textContent = 'Breathe. The feed unlocks when the timer ends.';
-    ui.unit.textContent = 'seconds';
-    ui.fg.setAttribute('stroke-dashoffset', '0');
-    ui.num.textContent = String(CONFIG.COUNTDOWN_SECONDS);
-    state.lastShown = -1;
-  }
-
-  function render() {
-    if (!ui.root) return;
-    const total = CONFIG.COUNTDOWN_SECONDS * 1000;
-    const secs = Math.max(0, Math.ceil(state.remainingMs / 1000));
-    if (secs !== state.lastShown) {
-      ui.num.textContent = String(secs);
-      state.lastShown = secs;
-    }
-    const elapsedFrac = 1 - Math.max(0, state.remainingMs) / total;
-    ui.fg.setAttribute('stroke-dashoffset', (RING_C * elapsedFrac).toFixed(2));
-  }
-
-  /* ------------------------------------------------------------------ *
-   * Countdown (homepage intent gate)
-   * ------------------------------------------------------------------ */
-  function startCountdown() {
-    stopCountdown();
-    resetUI();
-    state.remainingMs = CONFIG.COUNTDOWN_SECONDS * 1000;
-    state.last = performance.now();
-    state.running = true;
-    state.done = false;
-    render();
-    state.timer = setInterval(tick, 100);
-  }
-
-  function stopCountdown() {
-    if (state.timer) clearInterval(state.timer);
-    state.timer = 0;
-    state.running = false;
-  }
-
-  function tick() {
-    const now = performance.now();
-    const dt = Math.min(now - state.last, 500);
-    state.last = now;
-    if (CONFIG.PAUSE_WHEN_TAB_HIDDEN && document.hidden) return;
-    state.remainingMs -= dt;
-    if (state.remainingMs <= 0) complete();
-    else render();
-  }
-
-  function complete() {
-    stopCountdown();
-    state.done = true;
-    state.remainingMs = 0;
-    render();
-    if (!ui.root) return;
-    ui.root.classList.add('yt-gate-done');
-    ui.num.textContent = '0';
-    ui.unit.textContent = 'ready';
-    ui.status.textContent = 'Time is up. Still have a clear goal? Then go for it.';
-    ui.unlockBtn.removeAttribute('disabled');
-  }
-
-  /* ------------------------------------------------------------------ *
-   * Gate engage / disengage
-   * ------------------------------------------------------------------ */
-  function engage() {
-    document.documentElement.setAttribute(ATTR, '');
-    if (!state.engaged) { state.engaged = true; state.done = false; }
-    if (!ensureUI()) return;
-    layout();
-    if (!state.running && !state.done) startCountdown();
-  }
-
-  function disengage() {
-    state.engaged = false;
-    state.done = false;
-    stopCountdown();
-    document.documentElement.removeAttribute(ATTR);
-  }
-
-  function unlock() {
-    if (!state.done) return;
-    writeUnlockedAt(Date.now());
-    disengage();
-    requestAnimationFrame(() => {
-      window.dispatchEvent(new Event('resize'));
-      setTimeout(() => window.dispatchEvent(new Event('resize')), 250);
-    });
-  }
-
-  /* ------------------------------------------------------------------ *
-   * Helpers: layout, search, navigation
-   * ------------------------------------------------------------------ */
-  function layout() {
-    if (!ui.root) return;
-    const hdr = document.querySelector('ytd-masthead, ytm-mobile-topbar-renderer');
-    if (hdr) {
-      const bottom = Math.round(hdr.getBoundingClientRect().bottom);
-      if (bottom > 0 && bottom < 140) ui.root.style.setProperty('--yt-gate-top', bottom + 'px');
-    }
-    let bottomPx = 0;
-    if (IS_MOBILE && CONFIG.KEEP_MOBILE_BOTTOM_NAV) {
-      const nav = document.querySelector('ytm-pivot-bar-renderer');
-      if (nav) {
-        const r = nav.getBoundingClientRect();
-        const gap = Math.round(window.innerHeight - r.top);
-        if (gap > 0 && gap < 140) bottomPx = gap;
-      }
-    }
-    ui.root.style.setProperty('--yt-gate-bottom', bottomPx + 'px');
-  }
-
-  function focusSearch() {
-    const input = document.querySelector(
-      'input.ytSearchboxComponentInput, input#search, input[name="search_query"]'
-    );
-    if (input) { input.focus(); return; }
-    const btn = document.querySelector(
-      'button[aria-label="Search YouTube"], button[aria-label="Search"], ytm-search-box button'
-    );
-    if (btn) btn.click();
-  }
-
-  function goTo(path) {
-    if (shortsState.limited) dismissShortsLimit();
-    const a = document.querySelector(`a[href="${path}"]`);
-    if (a) {
-      a.click();
-      setTimeout(() => { if (location.pathname !== path) location.assign(path); }, 500);
-    } else {
-      location.assign(path);
-    }
-  }
-
-  /* ------------------------------------------------------------------ *
-   * Shorts scroll limiter (tracks actual Short-to-Short navigation)
-   * ------------------------------------------------------------------ */
-  const shortsState = {
-    scrolls: 0,
-    limited: false,
-    done: false,
-    timer: 0,
-    remainingMs: 0,
-    running: false,
-    last: 0,
-    lastShortId: null,
-    lastStepAt: 0,
-  };
-  const sui = { root: null, num: null, unit: null, fg: null, status: null, okBtn: null };
-
-  function getActiveShortId() {
-    const m = location.pathname.match(/^\/shorts\/([^/?#]+)/);
-    return m ? m[1] : null;
-  }
-
-  function isShortsPage() {
-    return location.pathname.startsWith('/shorts/');
-  }
-
-  function pauseActiveShortsVideo() {
-    const videos = document.querySelectorAll('ytd-reel-video-renderer video, ytd-shorts video, video.html5-main-video');
-    for (const v of videos) {
-      try { if (!v.paused) v.pause(); } catch (_) {}
-    }
-  }
-
-  // Called whenever the user advances to a new Short
-  function recordShortAdvance(newId) {
-    if (!CONFIG.LIMIT_SHORTS) return;
-    if (!isShortsPage()) return;
-
-    // First Short opened when entering /shorts/: initialize baseline, don't count as a scroll yet
-    if (!shortsState.lastShortId) {
-      shortsState.lastShortId = newId || '__initial__';
-      return;
-    }
-
-    if (newId && newId === shortsState.lastShortId) return;
-
-    const now = performance.now();
-    if (now - shortsState.lastStepAt < 350) return; // debounce rapid events
-    shortsState.lastStepAt = now;
-    if (newId) shortsState.lastShortId = newId;
-
-    if (shortsState.limited) {
-      pauseActiveShortsVideo();
-      return;
-    }
-
-    shortsState.scrolls++;
-    if (shortsState.scrolls >= CONFIG.SHORTS_MAX_SCROLLS) {
-      engageShortsLimit();
-    }
-  }
-
-  // Block scrolling/keys while the Shorts limit modal is active
-  function blockWhenLimited(e) {
-    if (!shortsState.limited || !isShortsPage()) return;
-    if (e.target && sui.root && sui.root.contains(e.target)) return;
-    e.preventDefault();
-    e.stopPropagation();
-  }
-
-  function onShortsKeyDown(e) {
-    if (!isShortsPage()) return;
-    if (shortsState.limited) {
-      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'j', 'k'].includes(e.key)) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-      return;
-    }
-  }
-
-  function ensureShortsLimitUI() {
-    if (sui.root && sui.root.isConnected) return true;
-    if (!document.body) return false;
-
-    const num = h('div', { cls: 'yt-gate-num', text: String(CONFIG.SHORTS_COOLDOWN_SECONDS) });
-    const unit = h('div', { cls: 'yt-gate-unit', text: 'seconds' });
-    const fg = s('circle', {
-      class: 'yt-gate-ring-fg', cx: 60, cy: 60, r: RING_R, fill: 'none',
-      'stroke-width': 8, 'stroke-linecap': 'round',
-      'stroke-dasharray': RING_C.toFixed(2), 'stroke-dashoffset': '0',
-      transform: 'rotate(-90 60 60)',
-    });
-    const ring = s('svg', { class: 'yt-gate-ring', viewBox: '0 0 120 120', 'aria-hidden': 'true' }, [
-      s('circle', { class: 'yt-gate-ring-bg', cx: 60, cy: 60, r: RING_R, fill: 'none', 'stroke-width': 8 }),
-      fg,
-    ]);
-    const ringWrap = h('div', { cls: 'yt-gate-ring-wrap' }, [
-      ring,
-      h('div', { cls: 'yt-gate-count' }, [num, unit]),
-    ]);
-
-    const status = h('p', {
-      cls: 'yt-gate-status',
-      text: `Wait ${CONFIG.SHORTS_COOLDOWN_SECONDS}s before scrolling more Shorts.`,
-      attrs: { 'aria-live': 'polite' },
-    });
-
-    const okBtn = h('button', {
-      cls: 'yt-gate-btn yt-gate-btn-primary',
-      text: 'Continue watching (3 more)',
-      attrs: { type: 'button', disabled: '' },
-      on: { click: dismissShortsLimit },
-    });
-
-    const leaveBtn = h('button', {
-      cls: 'yt-gate-btn',
-      text: 'Leave Shorts',
-      attrs: { type: 'button' },
-      on: { click: () => goTo('/feed/subscriptions') },
-    });
-
-    const card = h('div', { cls: 'yt-gate-card' }, [
-      buildMascot(),
-      h('h2', { cls: 'yt-gate-title', text: `You've scrolled ${CONFIG.SHORTS_MAX_SCROLLS} Shorts` }),
-      h('p', {
-        cls: 'yt-gate-copy',
-        text: 'Shorts are designed to keep you swiping endlessly. Take a quick breather and decide if you really want to keep scrolling.',
-      }),
-      ringWrap,
-      status,
-      h('div', { cls: 'yt-gate-actions' }, [leaveBtn, okBtn]),
-    ]);
-
-    const root = h('div', { attrs: { id: 'yt-shorts-limit-root', role: 'dialog', 'aria-label': 'Shorts limit' } }, [card]);
-    document.body.appendChild(root);
-    Object.assign(sui, { root, num, unit, fg, status, okBtn });
-    return true;
-  }
-
-  function renderShortsLimit() {
-    if (!sui.root) return;
-    const total = CONFIG.SHORTS_COOLDOWN_SECONDS * 1000;
-    const secs = Math.max(0, Math.ceil(shortsState.remainingMs / 1000));
-    if (sui.num) sui.num.textContent = String(secs);
-    if (sui.fg) {
-      const frac = 1 - Math.max(0, shortsState.remainingMs) / total;
-      sui.fg.setAttribute('stroke-dashoffset', (RING_C * frac).toFixed(2));
-    }
-    if (sui.status && !shortsState.done) {
-      sui.status.textContent = `Wait ${secs}s before scrolling more Shorts.`;
-    }
-  }
-
-  function startShortsCountdown() {
-    if (shortsState.timer) clearInterval(shortsState.timer);
-    shortsState.remainingMs = CONFIG.SHORTS_COOLDOWN_SECONDS * 1000;
-    shortsState.last = performance.now();
-    shortsState.running = true;
-    shortsState.done = false;
-    if (sui.root) sui.root.classList.remove('yt-gate-done');
-    if (sui.unit) sui.unit.textContent = 'seconds';
-    if (sui.okBtn) sui.okBtn.setAttribute('disabled', '');
-    renderShortsLimit();
-    shortsState.timer = setInterval(tickShortsLimit, 100);
-  }
-
-  function tickShortsLimit() {
-    const now = performance.now();
-    const dt = Math.min(now - shortsState.last, 500);
-    shortsState.last = now;
-    if (CONFIG.PAUSE_WHEN_TAB_HIDDEN && document.hidden) return;
-    shortsState.remainingMs -= dt;
-    pauseActiveShortsVideo();
-    if (shortsState.remainingMs <= 0) finishShortsCooldown();
-    else renderShortsLimit();
-  }
-
-  function finishShortsCooldown() {
-    clearInterval(shortsState.timer);
-    shortsState.timer = 0;
-    shortsState.running = false;
-    shortsState.done = true;
-    shortsState.remainingMs = 0;
-    renderShortsLimit();
-    if (!sui.root) return;
-    sui.root.classList.add('yt-gate-done');
-    sui.num.textContent = '0';
-    sui.unit.textContent = 'ready';
-    sui.status.textContent = 'Cooldown complete. Scroll with intention!';
-    sui.okBtn.removeAttribute('disabled');
-  }
-
-  function engageShortsLimit() {
-    shortsState.limited = true;
-    shortsState.scrolls = 0;
-    document.documentElement.setAttribute('yt-shorts-limited', '');
-    pauseActiveShortsVideo();
-    if (!ensureShortsLimitUI()) return;
-    startShortsCountdown();
-  }
-
-  function dismissShortsLimit() {
-    if (!shortsState.done && shortsState.running) return;
-    shortsState.running = false;
-    shortsState.limited = false;
-    shortsState.done = false;
-    shortsState.scrolls = 0;
-    clearInterval(shortsState.timer);
-    shortsState.timer = 0;
-    document.documentElement.removeAttribute('yt-shorts-limited');
-  }
-
-  /* ------------------------------------------------------------------ *
-   * Routing
-   * ------------------------------------------------------------------ */
-  function isGateRoute(path) { return path === '/'; }
-
-  function evaluate() {
-    try {
-      const path = location.pathname;
-
-      // Optional redirect (disabled by default so Shorts open as Shorts)
-      if (CONFIG.REDIRECT_SHORTS && /^\/shorts\/[^/]+/.test(path)) {
-        const id = path.split('/')[2];
-        location.replace('/watch?v=' + encodeURIComponent(id));
-        return;
-      }
-
-      // Track Shorts navigation when inside /shorts/
-      if (isShortsPage()) {
-        const currentId = getActiveShortId();
-        if (currentId) recordShortAdvance(currentId);
-      } else {
-        // Reset current Short baseline when leaving the Shorts player
-        shortsState.lastShortId = null;
-        if (shortsState.limited) {
-          clearInterval(shortsState.timer);
-          shortsState.timer = 0;
-          shortsState.running = false;
-          shortsState.limited = false;
-          document.documentElement.removeAttribute('yt-shorts-limited');
-        }
-      }
-
-      if (isGateRoute(path) && !isUnlocked()) engage();
-      else disengage();
-    } catch (e) {
-      console.warn('[yt-gate] evaluate failed', e);
-    }
-  }
-
-  /* ------------------------------------------------------------------ *
-   * Boot
-   * ------------------------------------------------------------------ */
-  function injectStyle() {
-    if (document.getElementById(STYLE_ID)) return true;
-    const root = document.documentElement;
-    if (!root) return false;
-    const st = document.createElement('style');
-    st.id = STYLE_ID;
-    st.textContent = buildCSS();
-    root.appendChild(st);
-    return true;
-  }
-
-  // 1) Zero-flicker: style + attribute are applied synchronously at document-start.
-  if (!injectStyle()) {
-    const mo = new MutationObserver(() => { if (injectStyle()) { mo.disconnect(); evaluate(); } });
-    mo.observe(document, { childList: true });
-  }
-  evaluate();
-
-  // 2) SPA route detection: patched History API + YouTube events + fallback poll.
-  for (const k of ['pushState', 'replaceState']) {
-    const orig = history[k];
-    history[k] = function () {
-      const r = orig.apply(this, arguments);
-      evaluate();
-      return r;
-    };
-  }
-  for (const ev of ['yt-navigate-finish', 'yt-page-data-updated', 'state-navigatefinish', 'popstate', 'pageshow']) {
-    window.addEventListener(ev, evaluate, true);
-    document.addEventListener(ev, evaluate, true);
-  }
-  window.addEventListener('resize', layout, { passive: true });
-  document.addEventListener('DOMContentLoaded', evaluate);
-
-  // 3) Lock wheel/touch/keys while the Shorts cooldown overlay is up
-  window.addEventListener('wheel', blockWhenLimited, { passive: false, capture: true });
-  window.addEventListener('touchmove', blockWhenLimited, { passive: false, capture: true });
-  window.addEventListener('keydown', onShortsKeyDown, true);
-
-  let lastHref = location.href;
-  setInterval(() => {
-    if (location.href !== lastHref) { lastHref = location.href; evaluate(); }
-    injectStyle();
-    if (state.engaged) {
-      if (!ui.root || !ui.root.isConnected) ensureUI();
-      if (state.engaged && !state.running && !state.done && ui.root) startCountdown();
+  // Mobile ytm-tab-renderer is a content panel. A single Short must never hide
+  // an entire page. Only individual guide and bottom-bar controls may use :has.
+  const navItem = [
+    'ytd-guide-entry-renderer','ytd-mini-guide-entry-renderer',
+    'ytm-pivot-bar-item-renderer','ytm-pivot-bar-item-view-model',
+    'ytm-pivot-bar-renderer [role="tab"]','ytm-pivot-bar-renderer > .pivot-bar-item',
+  ].join(',');
+  const navRoots = 'ytm-pivot-bar-renderer,ytm-pivot-bar-view-model,ytd-guide-renderer,ytd-mini-guide-renderer';
+  const marker = ':is([href="/shorts"],[href^="/shorts/"],[href^="/shorts?"],[href^="https://www.youtube.com/shorts"],[href^="https://m.youtube.com/shorts"],[aria-label="Shorts" i],[title="Shorts" i],.pivot-shorts,[data-tab-id="FEshorts"])';
+  const hideNav = S.HIDE_NAV || focusShorts;
+  // Home uses an opaque overlay only. Leave all native browse panes measurable.
+  const hidden = [];
+  if (hideNav) hidden.push(
+    ':is(' + navItem + ')[data-ytig-shortcut]',
+    ':is(' + navItem + ')' + marker,
+    ':is(' + navItem + '):has(' + marker + ')',
+    'yt-tab-shape[tab-title="Shorts" i]',
+    ':is(' + navRoots + ') :is(button,a)' + marker,
+    ':is(' + navRoots + ') :is(button,a)[data-ytig-shortcut]'
+  );
+  if (S.HIDE_CONTENT || focusShorts) hidden.push(
+    'ytd-reel-shelf-renderer','ytd-rich-shelf-renderer[is-shorts]','ytm-reel-shelf-renderer',
+    'ytm-shorts-lockup-view-model','ytm-shorts-lockup-view-model-v2',
+    ':is(ytd-rich-section-renderer,ytd-rich-item-renderer,ytd-video-renderer,ytd-grid-video-renderer,ytd-compact-video-renderer,yt-lockup-view-model,ytm-video-with-context-renderer,ytm-rich-item-renderer):has(a[href^="/shorts/"])'
+  );
+  if (option('HIDE_RECOMMENDATIONS')) hidden.push('ytd-watch-next-secondary-results-renderer','ytd-watch-flexy #related','ytm-watch-next-secondary-results-renderer','ytm-video-with-context-renderer[is-related]','ytm-watch ytm-item-section-renderer[data-content-type="related"]');
+  if (option('HIDE_END_SCREENS')) hidden.push('.ytp-ce-element','.ytp-endscreen-content','.ytp-videowall-still');
+  if (option('HIDE_COMMENTS')) hidden.push('ytd-comments','ytm-comments-entry-point-header-renderer','ytm-comment-section-renderer','ytm-comments-entry-point-renderer');
+  const style = document.createElement('style');
+  style.textContent = hidden.map(sel => sel + '{display:none!important}').join('\n') +
+    'html[yt-shorts-limited],html[yt-shorts-limited] :is(ytd-shorts,#shorts-container){overflow:hidden!important;overscroll-behavior:none}';
+
+  // Some mobile builds only expose a text label. Track just the navigation subtree.
+  const navObserver = new MutationObserver(refreshLabels);
+  // A late mobile bar can arrive after the initial navigation events.
+  const barMount = new MutationObserver(() => {
+    if ($('ytm-pivot-bar-renderer,ytm-pivot-bar-view-model')) {
+      barMount.disconnect();
+      findBars();
       layout();
     }
-    if (shortsState.limited && isShortsPage()) {
-      if (!sui.root || !sui.root.isConnected) ensureShortsLimitUI();
-      pauseActiveShortsVideo();
+  });
+  let bars = [];
+  function refreshLabels() {
+    for (const bar of bars) {
+      for (const item of bar.querySelectorAll(navItem + ',button,a')) {
+        const label = item.textContent.trim();
+        const match = /^(shorts|शॉर्ट्स|શૉર્ટ્સ)$/i.test(label);
+        if (item.hasAttribute('data-ytig-shortcut') !== match)
+          item.toggleAttribute('data-ytig-shortcut', match);
+      }
     }
-  }, 500);
+  }
+  function findBars() {
+    if (!hideNav) return;
+    navObserver.disconnect();
+    bars = [...document.querySelectorAll(navRoots)];
+    barMount.disconnect();
+    if (mobile && document.body && location.pathname === '/' &&
+        !$('ytm-pivot-bar-renderer,ytm-pivot-bar-view-model')) {
+      barMount.observe(document.body,{childList:true,subtree:true});
+    }
+    for (const bar of bars) navObserver.observe(bar, {subtree:true, childList:true, characterData:true});
+    refreshLabels();
+  }
+
+  // A shadow tree keeps YouTube's button, typography and form rules out of the card.
+  const css = `
+    :host{--bg:var(--yt-spec-base-background,#fff);--ink:var(--yt-spec-text-primary,#151515);
+      --dim:var(--yt-spec-text-secondary,#606060);--chip:rgba(128,128,128,.16);
+      color:var(--ink);font:15px/1.45 Roboto,Arial,sans-serif}
+    @media(prefers-color-scheme:dark){:host{--bg:var(--yt-spec-base-background,#101010);
+      --ink:var(--yt-spec-text-primary,#f5f5f5);--dim:var(--yt-spec-text-secondary,#bdbdbd)}}
+    *{box-sizing:border-box}
+    .home{position:fixed;touch-action:pan-y;inset:var(--top,56px) 0 var(--bottom,0px);display:flex;
+      background:var(--bg);z-index:2010;overflow:auto;overscroll-behavior:contain}
+    dialog{border:0;border-radius:24px;background:var(--bg);color:inherit;width:min(420px,94vw);
+      padding:0;max-height:92dvh;overflow:auto;overscroll-behavior:contain}
+    dialog::backdrop{background:rgba(0,0,0,.78)}
+    section{display:flex;align-items:center;flex-direction:column;gap:15px;text-align:center;
+      width:min(100%,510px);margin:auto;padding:24px 16px}
+    h1,h2,p{margin:0} h1,h2{font-size:clamp(21px,4vw,28px);line-height:1.18;letter-spacing:-.5px}
+    p{color:var(--dim);max-width:380px} .owl{width:94px;height:88px;animation:floatOwl 3.6s ease-in-out infinite}
+    @keyframes floatOwl{50%{transform:translateY(-4px)}}
+    nav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px}
+    button{font:500 14px Roboto,Arial,sans-serif;color:inherit;border:none;border-radius:24px;
+      padding:0 15px;background:var(--chip);height:42px}
+    button{cursor:pointer}button:enabled:hover{filter:brightness(.87)}
+    button:focus-visible{outline:3px solid #399bff;outline-offset:2px}
+    .primary{background:var(--ink);color:var(--bg);min-width:160px;font-weight:600}
+    button:disabled{opacity:.48;cursor:default}
+    .dial{position:relative;width:126px;aspect-ratio:1;display:grid;place-items:center}
+    .dial svg{position:absolute;inset:0;width:100%;transform:rotate(-90deg)}
+    circle{fill:none;stroke-width:6;stroke:var(--chip)}
+    .arc{stroke:#f03;stroke-linecap:round;stroke-dasharray:100;animation:drain var(--time) linear forwards}
+    @keyframes drain{to{stroke-dashoffset:100}}
+    strong{font-size:34px;font-variant-numeric:tabular-nums;line-height:1}
+    small{display:block;color:var(--dim);font-size:12px;margin-top:4px}
+    .ready .arc{animation:none;stroke:#28ab61}
+    details{font-size:13px;color:var(--dim)}summary{cursor:pointer}
+    @media(max-width:480px){section{gap:13px}nav button{font-size:13px;padding:0 11px}
+      .owl{width:80px;height:76px}.dial{width:112px}}
+    @media(max-height:640px){section{gap:9px;padding:12px}.owl{display:none}.dial{width:92px}strong{font-size:26px}}
+  ` + (B.RESPECT_REDUCED_MOTION ? '@media(prefers-reduced-motion:reduce){.owl,.arc{animation:none}}' : '');
+
+  function el(tag, text, cls) {
+    const node = document.createElement(tag);
+    if (text != null) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  }
+  function svg(tag, attrs, ...children) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k,v] of Object.entries(attrs)) node.setAttribute(k,v);
+    node.append(...children);
+    return node;
+  }
+  function owl() {
+    const path = (d, fill) => svg('path',{d,fill});
+    const eye = x => svg('g',{},
+      svg('circle',{cx:x,cy:41,r:16,style:'fill:white;stroke:#ff7844;stroke-width:3'}),
+      svg('circle',{cx:x,cy:41,r:10,style:'fill:#192869;stroke:#ffb62d;stroke-width:4'}),
+      svg('circle',{cx:x+3,cy:38,r:3,style:'fill:white;stroke:none'}));
+    return svg('svg',{viewBox:'0 0 108 100',class:'owl','aria-hidden':true},
+      path('M13 91H95V97H13Z','#82543e'),
+      path('M24 30L11 4L39 15Q54 9 69 15L97 4L84 30C106 65 89 91 54 91S2 65 24 30','#3545aa'),
+      path('M29 55Q54 36 79 55Q85 90 54 90Q23 90 29 55','#edf1ff'),
+      path('M41 65l6 5 6-5 6 5 6-5-6 10-6-5-6 5Z','#96a4da'),
+      eye(36),eye(72),path('M48 47L54 43L60 47L54 56Z M31 87h14v7H31Z M63 87h14v7H63Z','#ffad19'));
+  }
+  function button(text, action, cls) {
+    const btn = el('button',text,cls);
+    btn.type = 'button';
+    btn.onclick = action;
+    return btn;
+  }
+  function go(url) { location.assign(url); }
+  function shortcuts(card) {
+    const nav = el('nav');
+    for (const [show,label,url] of [
+      [H.SHOW_SUBSCRIPTIONS,'Subscriptions','/feed/subscriptions'],
+      [H.SHOW_WATCH_LATER,'Watch Later','/playlist?list=WL'],
+      [H.SHOW_HISTORY,'History','/feed/history'],
+    ]) if (show) nav.append(button(label, () => go(url)));
+    card.append(nav);
+  }
+
+  let gate = null, expiry = 0, lastPath = '', shortId = '';
+  let away = false;
+  const visible = () => !away && (!B.PAUSE_WHEN_HIDDEN || !document.hidden);
+  const hostObserver = new MutationObserver(() => {
+    if (gate && !gate.host.isConnected && document.body) {
+      document.body.append(gate.host);
+      if (gate.shorts) {
+        gate.panel.close();
+        gate.panel.showModal();
+      }
+      syncRing();
+    }
+    if (!style.isConnected && document.head) document.head.append(style);
+  });
+  function layout() {
+    if (!gate || gate.shorts) return;
+    const header = $('ytd-masthead,ytm-mobile-topbar-renderer,ytm-mobile-topbar-renderer-v2');
+    const nav = mobile && B.KEEP_MOBILE_BOTTOM_NAV && $('ytm-pivot-bar-renderer,ytm-pivot-bar-view-model');
+    const top = header?.getBoundingClientRect().bottom;
+    const bottom = nav && innerHeight - nav.getBoundingClientRect().top;
+    gate.host.style.setProperty('--top', (top > 0 && top < 150 ? top : mobile ? 48 : 56) + 'px');
+    gate.host.style.setProperty('--bottom', (bottom > 0 && bottom < 150 ? bottom :
+      mobile && B.KEEP_MOBILE_BOTTOM_NAV ? 56 : 0) + 'px');
+    for (const item of [header,nav]) if (item) gate.resize?.observe(item);
+  }
+  function closeGate() {
+    if (!gate) return;
+    const old = gate;
+    gate = null;
+    clearTimeout(old.timer);
+    old.controller.abort();
+    old.resize?.disconnect();
+    hostObserver.disconnect();
+    if (old.shorts) old.panel.close();
+    old.host.remove();
+    if (old.shorts) document.documentElement.removeAttribute('yt-shorts-limited');
+  }
+  function syncRing() {
+    const g = gate;
+    if (!g || g.done || g.fixed) return;
+    g.arc.style.animationPlayState = visible() ? 'running' : 'paused';
+    const anim = g.arc.getAnimations?.()[0];
+    if (anim) anim.currentTime = g.total - g.left;
+  }
+  function tick() {
+    const g = gate;
+    if (!g || g.done || g.fixed) return;
+    clearTimeout(g.timer);
+    const now = performance.now();
+    if (g.last !== null) g.left = Math.max(0,g.left - (now - g.last));
+    g.last = visible() ? now : null;
+    if (g.shorts) {
+      const state = load();
+      if (state.lock !== g.lock) { reconcile(state); return; }
+      const before = g.left;
+      g.left = Math.min(g.left,state.left);
+      if (before !== g.left) syncRing();
+      if (state.left > g.left) save({...state,left:g.left});
+    }
+    const n = Math.ceil(g.left / 1000);
+    g.num.textContent = n >= 60 ? Math.floor(n/60) + ':' + String(n%60).padStart(2,'0') : String(n);
+    g.unit.textContent = n >= 60 ? 'min : sec' : n === 1 ? 'second' : 'seconds';
+    if (!n) {
+      g.done = true;
+      g.card.classList.add('ready');
+      g.unit.textContent = 'ready';
+      g.status.textContent = g.shorts ? 'Break complete. Continue or leave Shorts?' : 'Still want to open your feed?';
+      g.ok.disabled = false;
+    } else if (visible()) {
+      g.timer = setTimeout(tick, Math.max(1, Math.ceil(g.left - (n-1)*1000)));
+    }
+  }
+  function show(state = null) {
+    const shorts = !!state;
+    if (!document.body) return;
+    if (gate && gate.shorts === shorts && (!shorts || gate.lock === state.lock)) return;
+    closeGate();
+    const host = el('div');
+    host.id = shorts ? 'yt-shorts-limit-root' : 'yt-gate-root';
+    const root = host.attachShadow({mode:'open'});
+    const panel = el(shorts ? 'dialog' : 'div',null,shorts ? '' : 'home');
+    if (!shorts) panel.setAttribute('role','region');
+    const card = el('section');
+    const title = shorts ? (state.reason === 'time' ? 'Time for a Shorts break' :
+      'You’ve scrolled ' + S.MAX_SCROLLS + (S.MAX_SCROLLS === 1 ? ' time' : ' times')) : 'What did you come here to do?';
+    panel.setAttribute('aria-label',title);
+    card.append(owl(), el(shorts ? 'h2' : 'h1',title), el('p',shorts ?
+      'Take a moment to decide what you want to watch next.' :
+      'Find a specific video or pick up where you left off.'));
+    if (!shorts) shortcuts(card);
+    const total = shorts ? state.total : H.COUNTDOWN_SECONDS*1000;
+    const dial = el('div',null,'dial'), num = el('strong'), unit = el('small'), count = el('div');
+    const circle = {cx:50,cy:50,r:45,pathLength:100};
+    const arc = svg('circle',{...circle,class:'arc'});
+    dial.style.setProperty('--time',total+'ms');
+    count.append(num,unit);
+    dial.append(svg('svg',{viewBox:'0 0 100 100','aria-hidden':true},svg('circle',circle),arc),count);
+    const status = el('p',shorts ? 'You can leave Shorts at any time.' : 'Your feed stays closed until you choose to open it.');
+    status.setAttribute('role','status');
+    const ok = button(shorts ? 'Continue watching' + (S.MAX_SCROLLS ? ' ('+S.MAX_SCROLLS+' more)' : '') : 'Open my feed',proceed,'primary');
+    ok.disabled = true;
+    const actions = el('nav');
+    if (shorts) actions.append(button('Leave Shorts',() => {stat('exits');go('/feed/subscriptions');}));
+    actions.append(ok);
+    const fixed = !shorts && focusHome;
+    if (fixed) card.append(el('p','Focus mode is on. Your home feed is hidden.'));
+    else card.append(dial,status,actions);
+    if (T.ENABLED) {
+      const details = el('details');
+      details.append(el('summary','Today’s activity'));
+      details.ontoggle = () => {
+        if (!details.open) return;
+        const data = read(local,statsKey,{})[day()] || {};
+        details.querySelector('p')?.remove();
+        details.append(el('p', ['visits','unlocks','shorts','breaks','exits'].map(k => (data[k]||0)+' '+k).join(' · ') +
+          ' · '+Math.floor((data.watchMs||0)/1000)+'s watched'));
+      };
+      card.append(details);
+    }
+    panel.append(card);
+    root.append(el('style',css),panel);
+    if (document.hidden) card.querySelector('.owl').style.animationPlayState = 'paused';
+    const controller = new AbortController();
+    gate = {shorts,host,panel,card,num,unit,arc,status,ok,controller,fixed,lock:state?.lock,
+      total,left:state?.left ?? total,last:null,done:false};
+    if (shorts) document.documentElement.setAttribute('yt-shorts-limited','');
+    document.body.append(host);
+    hostObserver.observe(document.body,{childList:true});
+    if (document.head) hostObserver.observe(document.head,{childList:true});
+    if (shorts) {
+      playing = null;
+      pending = 0;
+      panel.oncancel = e => e.preventDefault();
+      panel.showModal();
+      const opts = {signal:controller.signal,capture:true,passive:false};
+      const block = e => {
+        if (e.composedPath().includes(panel)) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      };
+      for (const type of ['wheel','touchmove']) window.addEventListener(type,block,opts);
+      window.addEventListener('keydown', e => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ') {
+          e.stopPropagation();
+          return;
+        }
+        if (['ArrowUp','ArrowDown','PageUp','PageDown','j','k','J','K','Home','End','Escape'].includes(e.key)) {
+          e.preventDefault(); e.stopImmediatePropagation();
+        }
+      },opts);
+      if (S.PAUSE_VIDEO) holdPlayback(gate);
+    } else {
+      if (window.ResizeObserver) gate.resize = new ResizeObserver(layout);
+      window.addEventListener('resize',layout,{signal:controller.signal});
+      layout();
+    }
+    tick();
+    syncRing();
+  }
+  // A play event is asynchronous. Pausing only from that event lets the
+  // player advance a frame on every retry. Hold requests before playback starts.
+  function holdPlayback(g) {
+    const {signal} = g.controller;
+    const proto = HTMLMediaElement.prototype;
+    const original = proto.play;
+    const held = new Set();
+    const active = () => gate === g && !signal.aborted && !!currentId();
+    const isVideo = v => v instanceof HTMLVideoElement;
+    // One pending result avoids tight retries from callers that await play().
+    // Never replay queued requests, including those from off-screen Shorts.
+    let cancel;
+    const blocked = new Promise((_, reject) => { cancel = reject; });
+    blocked.catch(() => {});
+    function guardedPlay(...args) {
+      if (!active() || !isVideo(this)) return original.apply(this,args);
+      held.add(this);
+      return blocked;
+    }
+    try { proto.play = guardedPlay; } catch (err) { log(err); }
+    signal.addEventListener('abort', () => {
+      // Keep any other extension's later wrapper intact.
+      try { if (proto.play === guardedPlay) proto.play = original; } catch (err) { log(err); }
+      cancel(new DOMException('Shorts playback interrupted by Intent Gate', 'AbortError'));
+      held.clear();
+    }, {once:true});
+
+    function stop(v) {
+      if (!active() || !isVideo(v)) return;
+      if (v.paused && !v.autoplay) return;
+      held.add(v);
+      // pause() also cancels pending native autoplay during a source change.
+      try { v.pause(); } catch (err) { log(err); }
+    }
+    // Fallback for native autoplay, cached play methods and player replacements.
+    for (const type of ['loadstart','play','playing']) {
+      window.addEventListener(type, event => stop(event.target), {capture:true,signal});
+    }
+    for (const v of document.querySelectorAll('video')) {
+      if (!v.paused) {
+        held.add(v);
+        const player = v.closest('.html5-video-player, #movie_player');
+        try { player?.pauseVideo?.(); } catch (err) { log(err); }
+      }
+      stop(v);
+    }
+    g.resumeTarget = () => {
+      // The third-party player may replace or preload videos behind the modal.
+      // Prefer the active reel, then the most visible connected candidate.
+      let best = null, score = -1;
+      for (const v of held) {
+        if (!v.isConnected || v.ended || v.closest('[hidden],[aria-hidden="true"]')) continue;
+        const r = v.getBoundingClientRect();
+        const width = Math.min(innerWidth,r.right) - Math.max(0,r.left);
+        const height = Math.min(innerHeight,r.bottom) - Math.max(0,r.top);
+        if (width <= 0 || height <= 0) continue;
+        const reel = v.closest('ytd-reel-video-renderer[is-active],ytm-reel-video-renderer[is-active]');
+        const rank = (reel ? innerWidth * innerHeight : 0) + width * height;
+        if (rank >= score) { best = v; score = rank; }
+      }
+      return best;
+    };
+  }
+  function proceed() {
+    if (!gate?.done) return;
+    if (gate.shorts) {
+      const st = load();
+      if (st.lock !== gate.lock || st.left > 0) return reconcile(st);
+      const video = S.RESUME_AFTER_CONTINUE && gate.resumeTarget?.();
+      save({...fresh(),level:st.level});
+      closeGate();
+      if (video?.isConnected && currentId()) {
+        try { video.play()?.catch(log); } catch (err) { log(err); }
+      }
+    } else {
+      stat('unlocks');
+      write(session,homeKey,Date.now());
+      closeGate();
+      route();
+    }
+  }
+
+  // Counters and the current break are shared within a single YouTube origin.
+  const currentId = () => location.pathname.match(/^\/shorts\/([^/]+)/)?.[1] || '';
+  const fresh = () => ({steps:0,watch:0,level:0,at:Date.now(),lock:'',left:0,total:0});
+  function load() {
+    const st = read(store,shortKey,fresh());
+    // Migrate a longer progressive cooldown left by an older version.
+    const cap = (S.COOLDOWNS[0] ?? 30) * 1000;
+    if (st.lock && !S.PROGRESSIVE_COOLDOWN && st.total > cap) {
+      const elapsed = st.total - st.left;
+      return {...st, total:cap, left:Math.max(0,cap-elapsed)};
+    }
+    return st;
+  }
+  function save(st) { write(store,shortKey,{...st,at:Date.now()}); }
+  function reconcile(st) {
+    if (!shortId || !S.ENABLED) return;
+    if (st.lock) {
+      if (gate?.lock !== st.lock) show(st);
+      else if (st.left < gate.left) { gate.left = st.left; gate.last = null; tick(); syncRing(); }
+    } else if (gate?.shorts) closeGate();
+  }
+  function advance(steps, ms) {
+    const st = load();
+    if (st.lock) return reconcile(st);
+    st.steps += steps;
+    st.watch += ms;
+    if (ms) stat('watchMs',ms);
+    const time = S.MAX_WATCH_SECONDS > 0 && st.watch >= S.MAX_WATCH_SECONDS*1000;
+    if (time || (S.MAX_SCROLLS > 0 && st.steps >= S.MAX_SCROLLS)) {
+      const i = S.PROGRESSIVE_COOLDOWN ? Math.min(st.level,S.COOLDOWNS.length-1) : 0;
+      st.total = st.left = (S.COOLDOWNS[i] ?? 30)*1000;
+      st.level++;
+      st.reason = time ? 'time' : 'scroll';
+      st.lock = Date.now() + '-' + Math.random();
+      stat('breaks');
+    }
+    save(st);
+    reconcile(st);
+  }
+  // Sample actual playing time at media events. No timer on ordinary watch pages.
+  let playing = null, since = 0, pending = 0;
+  function flush(stop = true) {
+    const now = performance.now();
+    if (playing && !gate?.shorts) pending += Math.min(1500, Math.max(0,now-since));
+    since = now;
+    if (stop) playing = null;
+    if ((stop || pending >= 1000) && pending && shortId && !gate?.shorts) {
+      const ms = Math.round(pending);
+      pending = 0;
+      advance(0,ms);
+    }
+    if (gate?.shorts) { playing = null; pending = 0; }
+  }
+  function media(e) {
+    const v = e.target;
+    if (!shortId || !(v instanceof HTMLVideoElement) || gate?.shorts || !visible()) return;
+    if (['pause','waiting','ended','seeking','emptied'].includes(e.type)) {
+      if (v === playing) flush();
+    } else if (!v.paused && !v.ended && !v.seeking && v.readyState >= 2) {
+      if (playing !== v) { flush(); playing = v; since = performance.now(); }
+      else flush(false);
+    }
+  }
+  function checkpoint() {
+    if (!shortId) return;
+    flush();
+    save(load());
+  }
+  function visibility() {
+    if (gate) gate.card.querySelector('.owl').style.animationPlayState = !document.hidden && !away ? 'running' : 'paused';
+    if (!visible()) checkpoint();
+    tick();
+    syncRing();
+    if (!document.hidden && !away) route();
+  }
+  function autoplay() {
+    if (!option('DISABLE_AUTOPLAY') || location.pathname !== '/watch') return;
+    if (F.ENABLED && F.ALLOW_PLAYLISTS && new URLSearchParams(location.search).has('list')) return;
+    const toggle = $('.ytp-autonav-toggle-button[aria-checked="true"],ytm-autonav-toggle-button-renderer [aria-checked="true"],ytm-autonav-toggle-button-renderer [aria-pressed="true"]');
+    if (toggle) toggle.click();
+  }
+  function route() {
+    if (!document.documentElement || away) return;
+    if (!style.isConnected && document.head) document.head.append(style);
+    const path = location.pathname, id = currentId();
+    const wasHome = lastPath === '/';
+    lastPath = path;
+    if (path !== '/') barMount.disconnect();
+    clearTimeout(expiry);
+    if (id && (S.REDIRECT || focusShorts)) {
+      location.replace('/watch?v='+encodeURIComponent(id));
+      return;
+    }
+    if (shortId && shortId !== id) {
+      if (gate?.shorts) tick();
+      checkpoint();
+    }
+    const previous = shortId;
+    shortId = S.ENABLED ? id : '';
+    if (!shortId && gate?.shorts) closeGate();
+    if (path === '/' && (H.ENABLED || focusHome)) {
+      if (!wasHome) stat('visits');
+      const opened = Number(read(session,homeKey,0));
+      const left = opened + H.UNLOCK_TTL_MINUTES*60000 - Date.now();
+      if (!focusHome && opened && (!H.UNLOCK_TTL_MINUTES || left > 0)) {
+        closeGate();
+        if (H.UNLOCK_TTL_MINUTES) expiry = setTimeout(route,Math.min(left,2147483647));
+      } else {
+        show();
+        layout();
+      }
+    } else {
+      if (gate && !gate.shorts) closeGate();
+    }
+    if (shortId) {
+      if (!previous) {
+        const st = load();
+        if (S.RESET_MINUTES && Date.now()-st.at >= S.RESET_MINUTES*60000) save(fresh());
+        else save(st);
+      }
+      if (previous !== shortId) {
+        stat('shorts');
+        if (previous) advance(1,0);
+      }
+      reconcile(load());
+    }
+    if (path === '/watch') autoplay();
+    log(path);
+  }
+  function boot() {
+    route();
+    findBars();
+    // Avoid wrapping YouTube's history methods in modern browsers.
+    if (!window.navigation?.addEventListener) for (const name of ['pushState','replaceState']) {
+      const original = history[name];
+      try {
+        history[name] = function(...args) {
+          const result = original.apply(this,args);
+          try { route(); } catch (error) { console.warn('[yt-gate]',error); }
+          return result;
+        };
+      } catch (error) { log(error); }
+    }
+    window.navigation?.addEventListener?.('currententrychange',route);
+    for (const name of ['popstate','yt-navigate-finish','yt-page-data-updated','state-navigatefinish','DOMContentLoaded','load']) {
+      window.addEventListener(name, e => {
+        if (name === 'load' && e.target !== document) return;
+        route();
+        findBars();
+      },true);
+    }
+    for (const tag of ['ytm-pivot-bar-renderer','ytd-guide-renderer','ytd-mini-guide-renderer']) {
+      if (hideNav) customElements.whenDefined(tag).then(() => requestAnimationFrame(findBars));
+    }
+    if (S.ENABLED) for (const type of ['playing','timeupdate','waiting','pause','ended','seeking','emptied'])
+      document.addEventListener(type,media,true);
+    if (option('DISABLE_AUTOPLAY')) document.addEventListener('playing',autoplay,true);
+    document.addEventListener('visibilitychange',visibility);
+    window.addEventListener('pagehide',() => { away = true; visibility(); });
+    window.addEventListener('pageshow',() => { away = false; visibility(); findBars(); });
+    if (store && store === local) window.addEventListener('storage',e => {
+      if (e.key === shortKey && shortId) reconcile(load());
+    });
+  }
+  if (document.documentElement) boot();
+  else {
+    const observer = new MutationObserver(() => {
+      if (document.documentElement) { observer.disconnect(); boot(); }
+    });
+    observer.observe(document,{childList:true});
+  }
 })();
