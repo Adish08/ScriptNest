@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         RupeeLens
 // @namespace    https://github.com/adish08/scriptnest/rupeelens
-// @version      1.6
-// @description  USD and EUR to INR, inline in text and beside plan billing periods. Alt+Shift+R for settings.
+// @version      1.7
+// @description  USD and EUR to INR, inline in text and beside plan billing periods. Settings & calculator in the userscript menu.
 // @author       Adish08
 // @license      MIT
 // @homepageURL  https://github.com/Adish08/ScriptNest
@@ -997,14 +997,13 @@
       prefs=next;base=updated;paused=false;restart();
       if(!ok.every(Boolean))console.warn('RupeeLens settings are temporary. Userscript storage unavailable.');
     }).className='primary';
-    make('small',make('footer',box),'Alt + Shift + R opens this calculator. Only USD and EUR are converted. Buttons and tight spaces use on-demand conversion.');
+    make('small',make('footer',box),'Open this calculator anytime from the userscript menu. Only USD and EUR are converted. Buttons and tight spaces use on-demand conversion.');
     input.focus();input.select();
   }
   function events(){
     document.addEventListener('keydown',e=>{
       if(e.key==='Escape' && (surface||tipAnchor)){close();return;}
       if(!e.isTrusted||e.repeat)return;
-      if(e.altKey&&e.shiftKey&&e.code==='KeyR'){e.preventDefault();if(panelOpen)close();else controls();return;}
       if(panelOpen || !engine || !['Enter',' '].includes(e.key))return;
       const hit=engine.find(e);
       if(hit?.badge){e.preventDefault();tip(hit.prices,hit.node);}

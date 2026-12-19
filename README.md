@@ -78,8 +78,8 @@ Click any script name to install.
 | :--- | :--- |
 | [Clean URL (Tracking Stripper)](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/Clean%20URL%20%28Tracking%20Stripper%29.user.js) | Strips tracking parameters (`utm_*`, `fbclid`, `gclid`, `igsh`, YouTube/Spotify `si`, etc.) from URLs. |
 | [Direct Links (Redirect Unwrapper)](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/Direct%20Links%20%28Redirect%20Unwrapper%29.user.js) | Unwraps outbound redirect links (YouTube, Facebook, Instagram, Reddit, LinkedIn, Steam, Outlook, VK, Google). |
-| [Enable Text Selection & Right-Click](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/Enable%20Text%20Selection%20%26%20Right-Click.user.js) | Press `Alt+Shift+C` (or menu toggle) to unlock selection, copy, and right-click on restrictive sites. |
-| [RupeeLens](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/RupeeLens.user.js) | USD and EUR to INR inline and beside billing periods, with a calculator (`Alt+Shift+R`). |
+| [Enable Text Selection & Right-Click](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/Enable%20Text%20Selection%20%26%20Right-Click.user.js) | Toggle from the userscript menu to unlock selection, copy, and right-click on restrictive sites. |
+| [RupeeLens](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/RupeeLens.user.js) | USD and EUR to INR inline and beside billing periods, with a calculator & settings in the menu. |
 | [Show Password on Hover](https://raw.githubusercontent.com/Adish08/ScriptNest/main/scripts/Show%20Password%20on%20Hover.user.js) | Reveals password fields while hovering. |
 
 ---

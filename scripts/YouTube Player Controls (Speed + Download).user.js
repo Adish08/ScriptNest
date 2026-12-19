@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Player Controls (Speed + Download)
 // @namespace    https://github.com/adish08/scriptnest/youtube-player-controls
-// @version      1.0.2
+// @version      1.0.3
 // @description  Unified playback speed control and one-click MP3/MP4 downloader on mobile and desktop YouTube.
 // @author       Adish08
 // @license      MIT
@@ -593,7 +593,7 @@
     }
     const hint = document.createElement('div');
     hint.className = 'hint';
-    hint.textContent = 'Alt+Shift+D · S switch · Esc close';
+    hint.textContent = '1 Audio · 2 Video · S switch · Esc close';
     box.append(hint);
     for (const name of ['pointerdown', 'pointerup', 'touchstart', 'touchend']) {
       host.addEventListener(name, e => e.stopPropagation());
@@ -611,11 +611,10 @@
     window.addEventListener(name, closeMenu, true);
   }
   window.addEventListener('keydown', e => {
-    if (!downloadEnabled || !currentWatchUrl() || e.ctrlKey || e.metaKey ||
+    if (!dialog || !downloadEnabled || !currentWatchUrl() || e.ctrlKey || e.metaKey || e.altKey ||
         e.target.closest?.('input,textarea,[contenteditable=true]')) return;
     const key = e.key.toLowerCase();
-    if (e.altKey && e.shiftKey && e.code === 'KeyD') openMenu();
-    else if (dialog && !e.altKey && ['escape', '1', '2', 's', 'c'].includes(key)) menuAction(key);
+    if (['escape', '1', '2', 's', 'c'].includes(key)) menuAction(key);
     else return;
     e.stopPropagation();
     e.preventDefault();
