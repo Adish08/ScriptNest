@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         RupeeLens
 // @namespace    https://github.com/adish08/scriptnest/rupeelens
-// @version      1.7
-// @description  USD and EUR to INR, inline in text and beside plan billing periods. Settings & calculator in the userscript menu.
+// @version      2.0
+// @description  USD, EUR, and GBP to INR, inline in text and beside plan billing periods. Settings & calculator in the userscript menu.
 // @author       Adish08
 // @license      MIT
 // @homepageURL  https://github.com/Adish08/ScriptNest
@@ -30,7 +30,6 @@
 (() => {
   'use strict';
 
-  const ROUND_FROM = 1000; // Keep smaller purchases readable at their original precision.
   const HOUR = 3600000;
   const CACHE = 'rb_reference_v2';
   const defaults = {
@@ -50,24 +49,34 @@
   const whole = new Intl.NumberFormat('en-IN', {maximumFractionDigits: 0});
   const paise = new Intl.NumberFormat('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const compact = new Intl.NumberFormat('en-IN', {maximumFractionDigits: 1});
+  const twoDp = new Intl.NumberFormat('en-IN', {maximumFractionDigits: 2});
   const preciseRate = new Intl.NumberFormat('en-IN', {maximumSignificantDigits: 7});
   const detailedINR = value => value > 0 && value < 1 ? '₹' + preciseRate.format(value) : '₹' + paise.format(value);
 
-  // Round only the final display. A remainder of exactly 50 stays down.
-  function roundHundreds(value) {
-    const lower = Math.floor(value / 100) * 100;
-    return value - lower > 50 + 2 * Number.EPSILON * value ? lower + 100 : lower;
+  // Round display figures: nearest 100 for >= 1,000, nearest 10 for 100–999, nearest whole for 10–99.
+  function roundApprox(value) {
+    if (value >= 1000) return Math.round(value / 100) * 100;
+    if (value >= 100) return Math.round(value / 10) * 10;
+    if (value >= 10) return Math.round(value);
+    return value;
   }
   function inr(value, mode) {
     if (mode === 'full') return detailedINR(value);
     if (value < 0.005) return detailedINR(value);
-    if (value < 100) return '₹' + paise.format(value);
-    if (value < ROUND_FROM) return '₹' + whole.format(value);
-    const rounded = roundHundreds(value);
-    if ((mode !== 'short' && rounded < 10000000) || rounded < 100000) return '₹' + whole.format(rounded);
-    // Short mode abbreviates directly from the raw amount to avoid double rounding.
-    const crore = value >= 9995000;
-    return '₹' + compact.format(value / (crore ? 10000000 : 100000)) + (crore ? ' crore' : ' lakh');
+    if (value < 10) return '₹' + paise.format(value);
+    if (value < 1000) return '₹' + whole.format(roundApprox(value));
+    const rounded = roundApprox(value);
+    if (value < 99500) return '₹' + whole.format(rounded);
+    // Abbreviate directly from the raw amount to avoid double rounding.
+    if (value >= 995e9) {
+      const lc = value / 1e12;
+      const fmt = lc >= 1000 ? whole.format(roundApprox(lc))
+        : (lc >= 100 ? whole : lc >= 10 ? compact : twoDp).format(lc);
+      return '₹' + fmt + ' lakh crore';
+    }
+    const crore = value >= 995e4;
+    const avg = roundApprox(value / (crore ? 1e7 : 1e5));
+    return '₹' + (avg < 10 ? compact.format(avg) : whole.format(avg)) + (crore ? ' crore' : ' lakh');
   }
 
   function parseAmount(raw, currency) {
@@ -84,22 +93,24 @@
     return Number(s);
   }
 
-  // Only two sources. A bare $ means USD unless marked as another dollar.
-  const codes=['USD','EUR'];
+  // Three sources. A bare $ means USD unless marked as another dollar.
+  const codes=['USD','EUR','GBP'];
   const currencyTag=v=>String(v||'').trim().toUpperCase();
   const factors={k:1e3,thousand:1e3,m:1e6,mn:1e6,million:1e6,b:1e9,bn:1e9,billion:1e9,t:1e12,tn:1e12,trillion:1e12};
   const billing=/^\s*(?:(?:\/\s*|per\s+)(?:user|seat|item|unit|person|token|mois|month|mo|mth|year|yr|annum|day|week|wk|hour|hr|minute|min|kg|lb|gb|kwh|h|m|y)s?\b\.?|(?:billed\s+)?(?:monthly|yearly|annually|weekly|daily|hourly)\b)/i;
   const periodLabel=/^(?:(?:\/\s*|per\s+|for\s+(?:the\s+)?|first\s+)?(?:mois|month|mo|mth|year|yr|annum|day|week|wk|hour|hr)s?\.?|(?:billed\s+)?(?:monthly|yearly|annually|weekly|daily|hourly))$/i;
-  const hint=/[$€]|USD|EUR|\b(?:dollars?|bucks?)\b/i;
-  const onlySign=/^(?:US\s*\$|USD|EUR|[$€]|dollars?|euros?)$/i;
+  const hint=/[$€£]|USD|EUR|GBP|\b(?:dollars?|bucks?|euros?)\b/i;
+  const onlySign=/^(?:US\s*\$|USD|EUR|GBP|[$€£]|dollars?|euros?|pounds?)$/i;
   const number=String.raw`(?:\d{1,3}(?:,\d{2})+,\d{3}(?:\.\d+)?|\d{1,3}(?:[., '’\u00a0\u202f]\d{3})+(?:[.,]\d+)?|\d{1,16}(?:[ \t]?[.,][ \t]?\d{1,12})?|[.,]\d{1,12})`;
-  const marker=String.raw`(?:U\.?S\.?\s?\$|USD\s?\$?|EUR\s?€?|[$€])`;
-  const token=String.raw`(${marker})?\s{0,2}(${number})((?:[ \u00a0]?(?:thousand|million|billion|trillion|mn|bn|tn)(?![a-z]))|(?:(?:k|m|b|t)(?![a-z&/]|-[a-z])))?(?:\s*(USD|EUR|US dollars?|dollars?|euros?|bucks?|[$€])(?![a-z0-9]|\s*\d))?(?![a-z0-9]|[.,]\d)`;
-  const firstPrice=new RegExp(String.raw`(?<!\w)(?:(?<!\d[.,])|(?=[$€a-z]))(?=\S)`+token,'gi');
+  const marker=String.raw`(?:U\.?S\.?\s?\$|USD\s?\$?|EUR\s?€?|GBP\s?£?|[$€£])`;
+  const token=String.raw`(${marker})?\s{0,2}(${number})((?:[ \u00a0]?(?:thousand|million|billion|trillion|mn|bn|tn)(?![a-z]))|(?:(?:k|m|b|t)(?![a-z&/]|-[a-z])))?(?:\s*(USD|EUR|GBP|US dollars?|dollars?|euros?|bucks?|[$€£])(?![a-z0-9]|\s*\d))?(?![a-z0-9]|[.,]\d)`;
+  const firstPrice=new RegExp(String.raw`(?<!\w)(?:(?<!\d[.,])|(?=[$€£a-z]))(?=\S)`+token,'gi');
   const rangePrice=new RegExp(String.raw`\s*(?:[–—-]|to\b)\s*`+token,'iy');
   function currencyOf(token){
     if(!token)return '';
-    return /^(?:€|eur)/i.test(token)?'EUR':'USD';
+    if(/^(?:€|eur)/i.test(token))return 'EUR';
+    if(/^(?:£|gbp)/i.test(token))return 'GBP';
+    return 'USD';
   }
   function parse(text,allowDollar=true){
     if(!/\d/.test(text)||!hint.test(text))return [];
@@ -159,7 +170,7 @@
     const note=rates.stale||Date.now()-Date.parse(date)>4*24*HOUR?' · stale':'';
     const full=exact.join('–');
     const metadata='1 '+item.code+' ≈ INR '+preciseRate.format(rate)+' · '+date+' · '+rates.source+note;
-    return {summary:parts.join('–')+note,full,metadata,title:full+' · '+metadata};
+    return {summary:parts.join('–'),full,metadata};
   }
   function json(url) {
     return new Promise((resolve,reject) => {
@@ -180,21 +191,21 @@
     try {
       const quotes = codes.join(',');
       const rows = await json('https://api.frankfurter.dev/v2/rates?base=INR&quotes=' + quotes);
-      const toInr = {INR:1}, dates = {};
+      const toInr = {}, dates = {};
       for (const r of rows) {
         if (r.base !== 'INR' || !codes.includes(r.quote) || !valid(r.rate)) continue;
         toInr[r.quote] = 1 / r.rate;
         dates[r.quote] = r.date;
       }
-      if (valid(toInr.USD) && valid(toInr.EUR)) return {source:'Frankfurter', toInr, dates, at:Date.now()};
+      if (codes.every(c => valid(toInr[c]))) return {source:'Frankfurter', toInr, dates, at:Date.now()};
     } catch { /* Try the second independent source. */ }
     const data = await json('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/inr.json');
-    const toInr = {INR:1}, dates = {INR:data.date};
+    const toInr = {}, dates = {};
     for (const code of codes) {
       const quote = data.inr?.[code.toLowerCase()];
       if (valid(quote)) { toInr[code] = 1 / quote; dates[code] = data.date; }
     }
-    if (!valid(toInr.USD) || !valid(toInr.EUR)) throw Error('Invalid rate table');
+    if (!codes.every(c => valid(toInr[c]))) throw Error('Invalid rate table');
     return {source:'Currency API', toInr, dates, at:Date.now()};
   }
 
@@ -210,10 +221,21 @@
   const write=async(k,v)=>{try{if(!save)return false; await save(k,v);return true;}catch{return false;}};
   const optDefaults={mode:'inherit',digits:'inherit',enabled:'inherit'};
   let base, prefs, settings, paused=false, engine, rates, loading, retry=0;
+  const normalizeBase=raw=>{
+    const next={...defaults,...raw};
+    if(next.layout==='minimal')next.layout='smart';
+    if(!Array.isArray(next.disabledHosts))next.disabledHosts=defaults.disabledHosts;
+    if(!valid(next.stalenessHours))next.stalenessHours=6;
+    return next;
+  };
+  const normalizePrefs=raw=>{
+    const next={...optDefaults,...raw};
+    if(next.mode==='minimal')next.mode='inherit';
+    return next;
+  };
   function configure(){
     settings={...base,layout:prefs.mode==='inherit'?base.layout:prefs.mode,
       displayMode:prefs.digits==='inherit'?base.displayMode:prefs.digits};
-
   }
   const enabled=()=>!paused && base.enabled && prefs.enabled!=='off' &&
     (prefs.enabled==='on'||(!base.disabledHosts.some(matches)&&!blockedPath()));
@@ -222,7 +244,7 @@
     const declared=currencyTag(tag?.content);
     return declared?declared==='USD':!/[.](?:ca|au|nz|sg|hk|mx)$/.test(site);
   }
-  const fresh=v=>v?.toInr && valid(v.at) && Date.now()-v.at < settings.stalenessHours*HOUR;
+  const fresh=v=>v?.toInr && codes.every(c=>valid(v.toInr[c])) && valid(v.at) && Date.now()-v.at < settings.stalenessHours*HOUR;
   function getRates(force=false){
     if (loading) return loading;
     if (!force && (fresh(rates)||Date.now()<retry)) return Promise.resolve(rates);
@@ -249,13 +271,19 @@
     return loading;
   }
 
-  const ignored='script,style,noscript,textarea,input,select,option,code,pre,kbd,samp,svg,canvas,math,title,head,template,iframe,[hidden],[inert],[aria-hidden="true"],[contenteditable]:not([contenteditable="false"]),[role="textbox"],[data-rb],del,s,strike,.sr-only,.visually-hidden,.screen-reader-only,.screen-reader-text,.a-text-price,.old-price,.original-price,.was-price,.compare-at-price,[data-price-type="oldPrice"]';
+  const oldPrice='del,s,strike,.old-price,.original-price,.was-price,.compare-at-price';
+  const struck=oldPrice+',.line-through';
+  const ignored='script,style,noscript,textarea,input,select,option,code,pre,kbd,samp,svg,canvas,math,title,head,template,iframe,[hidden],[inert],[aria-hidden="true"],[contenteditable]:not([contenteditable="false"]),[role="textbox"],[data-rb],.sr-only,.visually-hidden,.screen-reader-only,.screen-reader-text,.a-text-price,'+oldPrice+',[data-price-type="oldPrice"]';
   const priceBox='.a-price,.price-current,.priceView-hero-price,.priceView-customer-price,.x-price-primary,.s-item__price,[data-automation-id="product-price"],.rc-prices-fullprice,[itemprop="price"],[data-price],.amount,.price,.product-price,.card-price,.money,[class*="price" i]';
-  const controlSelector='button,label,summary,[role="button"],[role="menuitem"],[role="tab"],nav,[role="navigation"],[role="toolbar"],[role="menu"]';
+  const ctaControlSelector='button,label,[role="button"]';
+  const navControlSelector='summary,[role="menuitem"],[role="tab"],nav,[role="navigation"],[role="toolbar"],[role="menu"]';
+  const controlSelector=ctaControlSelector+','+navControlSelector;
   const fraction='sup,.a-price-fraction,.fraction,.cents,[class*="fraction" i],[class*="cents" i]';
   const own='[data-rb="1"]';
-  const struck='del,s,strike,.line-through,.old-price,.original-price,.was-price,.compare-at-price';
   const itemPrice='[itemprop="price"],[data-price][data-currency]';
+  const singleLineClip=s=>s && s.whiteSpace==='nowrap' && (s.overflowX==='hidden'||s.overflowX==='clip'||s.textOverflow==='ellipsis');
+  const ellipsisClip=s=>s && s.whiteSpace==='nowrap' && s.textOverflow==='ellipsis';
+  const nextScale=/^(?:thousand|million|billion|trillion|mn|bn|tn)\b/i;
   function moneyCode(el){
     return currencyTag(el.getAttribute('data-currency')||el.getAttribute('data-price-currency')||
       el.querySelector(':scope > [itemprop="priceCurrency"]')?.getAttribute('content')||
@@ -314,8 +342,9 @@
         previous?.nodeType===1 && !previous.childElementCount ? previous.textContent.slice(-64):'';
       const leading=/[([]\s*$/.test(prev) && /^\s*[)\]]/.test(text);
       const rangeEnd=/^\s*[–—-]/.test(value) && /\d\s*$/.test(prev);
-      const adjacent=next && !text && (next.matches(fraction) || (!next.childElementCount &&
-        /^(?:[.,]\d|\/(?!\/)|per\s|[–—-]|\(?₹|[A-Z]{3}\b)/.test(next.textContent.trim())));
+      const nextText=next && !text && !next.childElementCount ? next.textContent.trim() : '';
+      const adjacent=next && !text && (next.matches(fraction) ||
+        (nextText && (/^(?:[.,]\d|\/(?!\/)|per\s|[–—-]|\(?₹|[A-Z]{3}\b)/.test(nextText) || nextScale.test(nextText))));
       if(!standalone && !leading && !rangeEnd && !adjacent && !/^(?:\/|per\b|[–—-]|[.,]\d|\(?₹)/.test(text) &&
         !(par.matches(priceBox)&&!el.matches(priceBox)))break;
       el=par;
@@ -498,7 +527,7 @@
           right.remove();
         }
       }
-      rec.badges=rec.splits=rec.plans=rec.tips=null;
+      rec.badges=rec.splits=rec.plans=null;
       rec.done=false;
     }
     function forget(el){
@@ -535,31 +564,29 @@
         Math.max(12,Math.min(16,Math.round(size*styleScale)));
       const parent=el.parentElement;
       const pc=parent && getComputedStyle(parent);
-      const clipped=s=>s && (s.overflowX==='hidden'||s.overflowX==='clip'||s.textOverflow==='ellipsis'||Number(s.webkitLineClamp)>0);
       const control=el.closest(controlSelector);
-      const ctaControl=el.closest('button,label,[role="button"]');
-      const ctaHost=ctaControl||isLink;
-      const isNavControl=Boolean(el.closest('summary,[role="menuitem"],[role="tab"],nav,[role="navigation"],[role="toolbar"],[role="menu"]'));
+      const ctaHost=el.closest(ctaControlSelector)||isLink;
+      const isNavControl=Boolean(el.closest(navControlSelector));
       const ctaText=(ctaHost?.textContent||'').trim();
-      const ctaInline=Boolean(ctaHost) && !isNavControl && options.layout!=='minimal' &&
+      const ctaInline=Boolean(ctaHost) && !isNavControl &&
         ctaText.length<=80 && /\b(?:buy|pay|enroll|enrol|join|subscribe|upgrade|get|start|book|order|checkout|purchase|claim|unlock|try|download|donate|add to cart)\b/i.test(ctaText);
-      const hardClip=s=>s && (s.textOverflow==='ellipsis'||Number(s.webkitLineClamp)>0);
+      const proseLink=Boolean(isLink) && (el.matches('h1,h2,h3,h4,p') || Boolean(el.closest('h1,h2,h3,h4,p')) || (isLink.textContent?.trim().length||0)>=24);
       const dense=/flex|grid/.test(css.display);
       const inRow=pc && /flex|grid/.test(pc.display) && !pc.flexDirection.startsWith('column');
-      const hover=options.layout==='minimal'||isNavControl||(Boolean(control)&&!ctaInline)||css.display==='contents'||
-        (isLink && !card && !ctaInline && options.layout!=='always')||css.position==='fixed'||
+      const skip=isNavControl||(Boolean(control)&&!ctaInline)||css.display==='contents'||
+        (isLink && !card && !ctaInline && !proseLink && options.layout!=='always')||css.position==='fixed'||
         (!card && !ctaInline && (dense||css.whiteSpace==='nowrap'||pc?.whiteSpace==='nowrap'))||
-        (!period && (ctaInline ? hardClip(css) : clipped(css)))|| ((ctaInline ? hardClip(pc) : clipped(pc)) && (pc.whiteSpace==='nowrap'||Number(pc.webkitLineClamp)>0||pc.textOverflow==='ellipsis'))||
+        (!period && (ctaInline ? ellipsisClip(css) : singleLineClip(css)))|| (ctaInline ? ellipsisClip(pc) : singleLineClip(pc))||
         (el.closest('td,th') && el.getBoundingClientRect().width<110 && options.layout!=='always')||
         (solo && size<11 && options.layout==='smart');
       // Avoid a new block or grid track. Check constrained lines before painting.
       let guard;
-      if(!hover && (card || ctaInline || (solo && inRow))){
+      if(!skip && (card || ctaInline || (solo && inRow))){
         const line=period || dense || !inRow ? el : parent;
         const rect=line.getBoundingClientRect();
         guard={line,height:rect.height,overflow:line.scrollWidth-line.clientWidth};
       }
-      return {hover,card,period,font,guard,interactive:!isLink && !control};
+      return {skip,card,period,font,guard};
     }
     function setup(el,rec){
       if(!el.isConnected || el.closest(ignored)){unwatchReveal(el);return;}
@@ -567,8 +594,7 @@
       if(!plans.length){rec.done=true;rec.width=innerWidth;rec.stamp=rates?.at;return;}
       const shape=layout(el,plans);
       if(!shape)return;
-      if(shape.hover || rec.passive){
-        rec.tips=plans.map(p=>p.price);
+      if(shape.skip || rec.passive){
         rec.width=innerWidth;rec.done=true;rec.stamp=rates?.at;rec.plans=null;
         return;
       }
@@ -580,7 +606,7 @@
     }
     function render({el,rec,shape,plans}){
       rec.done=true;rec.stamp=rates.at;rec.width=innerWidth;rec.plans=null;
-      rec.tips=null;rec.badges=[];
+      rec.badges=[];
       for(let i=plans.length-1;i>=0;i--){
         const {anchor,offset,price,period}=plans[i];
         if(!anchor.isConnected || (el!==anchor && !el.contains(anchor)))continue;
@@ -588,18 +614,14 @@
         if(!info)continue;
         const badge=document.createElement('span');
         badge.dataset.rb='1';
-        badge.dataset.rbCurrency=price.code;
-        badge.className='rb-badge';
         badge.style.cssText='all:unset;box-sizing:border-box;color:inherit;font-family:inherit;letter-spacing:normal;font-weight:400;font-style:normal;text-decoration:none;direction:ltr;unicode-bidi:isolate;vertical-align:baseline;'+
           'font-size:'+shape.font+'px;opacity:'+(period?1:opacity)+';'+
           (shape.card?'display:inline;line-height:1;white-space:nowrap;':
             'display:inline;line-height:inherit;white-space:normal;')+
-          (shape.interactive?'cursor:pointer;':'pointer-events:none;');
+          'pointer-events:none;';
         badge.textContent=' (≈\u00a0'+info.summary+')';
-        badge.title=info.title;
-        badge.setAttribute('aria-label',info.title);
-        if(shape.interactive){badge.tabIndex=0;badge.setAttribute('role','button');badge.style.outline='revert';}
-        badgeOwners.set(badge,{el,price});
+        badge.setAttribute('aria-label','Approximately '+info.summary);
+        badgeOwners.set(badge,el);
         rec.badges.push(badge);
         if(period || anchor===el){
           anchor.append(badge);
@@ -635,9 +657,9 @@
         b.style.fontFamily='system-ui,sans-serif';
         b.style.fontSize='11px';
       }
-      for(const {rec,plans} of narrow.filter(crowded)){
+      for(const {rec} of narrow.filter(crowded)){
         undo(rec);
-        rec.done=true;rec.tips=plans.map(p=>p.price);
+        rec.done=true;
       }
     }
     function paint(){
@@ -686,8 +708,7 @@
       }
       if(node.nodeType!==3 || !node.parentElement || !node.data || node.length>200000)return;
       const s=node.data;
-      if((!/\d/.test(s)&&s.length>20 || !hint.test(s)))return;
-      if(!/\d/.test(s)&&!onlySign.test(s.trim()))return;
+      if(!hint.test(s) || (!/\d/.test(s) && !onlySign.test(s.trim())))return;
       const parent=node.parentElement;
       if(parent.closest(ignored)){
         if(parent.getAttribute('aria-hidden')==='true' && parent.nextElementSibling?.matches('.sr-only,.visually-hidden,.screen-reader-only'))watch(parent.parentElement);
@@ -754,7 +775,7 @@
         if(m.type==='attributes' && /^(?:hidden|aria-hidden|contenteditable)$/.test(m.attributeName)){
           for(const badge of el.querySelectorAll(own)){
             const owner=badgeOwners.get(badge);
-            if(owner)invalidate(owner.el);
+            if(owner)invalidate(owner);
           }
         }
         if(m.type==='characterData'){
@@ -769,9 +790,9 @@
           for(const n of m.removedNodes){
             if(records.has(n))forget(n);
             const owner=badgeOwners.get(n);
-            if(owner && owner.el.isConnected){
+            if(owner?.isConnected){
               // A repeating framework rewrite should not fight repeated reinsertion.
-              const rec=records.get(owner.el);
+              const rec=records.get(owner);
               if(rec){
                 // Replacing a label on billing changes also removes our badge.
                 // Only repeated removal of the badge alone signals a conflict.
@@ -781,7 +802,7 @@
                   rec.lastRewrite=now;
                   if(rec.rewrites>3)rec.passive=true;
                 }
-                invalidate(owner.el);
+                invalidate(owner);
               }
             }
           }
@@ -817,15 +838,6 @@
       if(resizeTimer)clearTimeout(resizeTimer);
       resizeTimer=setTimeout(()=>{for(const el of active)if(records.get(el)?.width!==innerWidth)invalidate(el);},150);
     }
-    function find(e){
-      if(!active.size)return;
-      for(const node of e.composedPath()){
-        const badge=badgeOwners.get(node);
-        if(badge)return {node,prices:[badge.price],badge:true};
-        const rec=records.get(node);
-        if(rec?.tips)return {node,prices:rec.tips};
-      }
-    }
     function stop(){
       stopped=true;observer.disconnect();io?.disconnect();
       for(const obs of reveals.values())obs.disconnect();
@@ -837,23 +849,23 @@
       for(const root of [document,...Array.from(savedRoots,ref=>ref.deref())]){
         if(!root)continue;
         for(const badge of root.querySelectorAll(own)){
-          const entry=badgeOwners.get(badge);
-          if(entry)undo(records.get(entry.el));
+          const owner=badgeOwners.get(badge);
+          if(owner)undo(records.get(owner));
         }
       }
       active.clear();dirty.clear();work.clear();pending.clear();trees.clear();savedRoots.clear();cursor=null;
     }
     window.addEventListener('resize',resize,{passive:true});
     observe(document.body);
-    return {stop,find,refresh,hasActive:()=>active.size>0};
+    return {stop,refresh};
   }
   // One transient, isolated surface for the whole page. No persistent toolbar or polling.
-  let surface, tipId=0, hoverTimer, tipAnchor, panelOpen=false, lastFocus;
+  let surface, lastFocus;
   function close(){
-    tipId++;clearTimeout(hoverTimer);tipAnchor=null;
-    surface?.remove();surface=null;
-    if(panelOpen && lastFocus?.isConnected)lastFocus.focus({preventScroll:true});
-    panelOpen=false;lastFocus=null;
+    if(!surface)return;
+    surface.remove();surface=null;
+    if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});
+    lastFocus=null;
   }
   function restart(){
     close();engine?.stop();engine=null;
@@ -866,17 +878,16 @@
     parent.append(el);
     return el;
   }
-  function overlay(panel){
+  function overlay(){
     surface=document.createElement('div');
     surface.dataset.rb='ui';
     surface.style.cssText='all:initial;position:fixed;z-index:2147483647;display:block;inset:0;pointer-events:none;';
     const root=surface.attachShadow({mode:'open'});
     make('style',root,`
       *{box-sizing:border-box}section{position:absolute;font:14px/1.5 system-ui,sans-serif;
-      color-scheme:light dark; color:#1d332f;background:#fff;border-radius:16px;border:1px solid #cbdad6;
-      box-shadow:0 8px 40px #071a2529;overflow-wrap:anywhere;text-align:left;direction:ltr}
-      .tip{padding:12px 16px;max-width:min(360px,94vw);font-size:13px}
-      .panel{width:min(376px,94vw);max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;
+      color-scheme:light dark;color:#1d332f;background:#fff;border-radius:16px;border:1px solid #cbdad6;
+      box-shadow:0 8px 40px #071a2529;overflow-wrap:anywhere;text-align:left;direction:ltr;
+      width:min(376px,94vw);max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;
       pointer-events:auto;top:4%;left:50%;transform:translateX(-50%);padding:20px}
       header,div{display:flex;align-items:center;gap:9px;justify-content:space-between}
       h1{font-size:19px;margin:0}label{margin:12px 0;display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -890,28 +901,10 @@
       @media(prefers-color-scheme:dark){section{background:#172321;color:#eef6f4;border-color:#425853}button.primary{background:#246f62}}
     `);
     const box=make('section',root);
-    box.className=panel?'panel':'tip';
-    box.setAttribute('role',panel?'dialog':'status');
-    if(panel)box.setAttribute('aria-label','RupeeLens controls');
+    box.setAttribute('role','dialog');
+    box.setAttribute('aria-label','RupeeLens controls');
     document.documentElement.append(surface);
     return box;
-  }
-  async function tip(items,anchor,point,linger=4200){
-    if(panelOpen||!enabled())return;
-    close();
-    const id=tipId;
-    tipAnchor=anchor;
-    const data=await getRates();
-    if(!data||tipId!==id || !enabled() || !anchor?.isConnected)return;
-    const entries=items.slice(0,4).map(p=>describe(p,data,settings)).filter(Boolean);
-    if(!entries.length)return;
-    const box=overlay(false);
-    for(const info of entries){make('strong',box,info.full);make('small',box,info.metadata);}
-    const r=anchor.getBoundingClientRect(),b=box.getBoundingClientRect();
-    const x=point?.x??r.left,y=point?.y??r.top;
-    box.style.left=Math.max(6,Math.min(innerWidth-b.width-6,x))+'px';
-    box.style.top=Math.max(6,Math.min(innerHeight-b.height-6,y>b.height+12?y-b.height-9:(point?.y??r.bottom)+10))+'px';
-    hoverTimer=setTimeout(close,linger);
   }
   function selected(){
     const s=window.getSelection();
@@ -927,14 +920,14 @@
   }
   function controls(){
     const raw=selected();
-    close();lastFocus=document.activeElement;panelOpen=true;
-    const box=overlay(true);
+    close();lastFocus=document.activeElement;
+    const box=overlay();
     const header=make('header',box);
     make('h1',header,'RupeeLens');
     command(make('button',header,'Close'),close);
     const form=make('form',box),line=make('div',form);
     const input=make('input',line);
-    input.placeholder='99.99 or €19/month';input.maxLength=160;
+    input.placeholder='99.99, €19/mo, or £25';input.maxLength=160;
     input.setAttribute('aria-label','Amount or price');input.value=raw;
     const source=choices(line,codes.map(c=>[c,c]),'USD','Source currency');
     const go=make('button',line,'Convert');go.className='primary';go.type='submit';
@@ -946,7 +939,7 @@
       const s=input.value.trim();
       const explicit=parse(s);
       const hits=explicit.length?explicit: /^[\d.,'’\s]+$/.test(s)?parse(source.value+' '+s):[];
-      if(!hits.length){result.textContent='Enter a USD or EUR price above zero.';return;}
+      if(!hits.length){result.textContent='Enter a USD, EUR, or GBP price above zero.';return;}
       if(explicit.length)source.value=hits[0].code;
       result.textContent='Getting rates…';
       const data=await getRates();
@@ -977,10 +970,10 @@
       return choices(l,items,value,label);
     }
     const siteMode=field('This website',[['inherit','Default'],['on','Enable'],['off','Disable']],prefs.enabled);
-    const mode=field('Placement',[['inherit','Default'],['smart','Smart'],['minimal','On demand'],['always','Always visible']],prefs.mode);
+    const mode=field('Placement',[['inherit','Default'],['smart','Smart'],['always','Always visible']],prefs.mode);
     const digits=field('Amounts',[['inherit','Default'],['auto','Rounded'],['full','Full precision'],['short','Lakh / crore']],prefs.digits);
     const global=field('All websites',[['on','Enabled'],['off','Disabled']],base.enabled?'on':'off');
-    const globalMode=field('Default placement',[['smart','Smart'],['minimal','On demand'],['always','Always visible']],base.layout);
+    const globalMode=field('Default placement',[['smart','Smart'],['always','Always visible']],base.layout);
     const globalFormat=field('Default amounts',[['auto','Rounded'],['full','Full precision'],['short','Lakh / crore']],base.displayMode);
     const actions=make('div',box);
     command(make('button',actions,'Refresh rates'),async()=>{
@@ -991,59 +984,21 @@
     });
     command(make('button',actions,'Apply'),async()=>{
       const next={mode:mode.value,digits:digits.value,enabled:siteMode.value};
-      const changes={enabled:global.value==='on',layout:globalMode.value,displayMode:globalFormat.value};
-      const updated={...base,...changes};
+      const updated={...base,enabled:global.value==='on',layout:globalMode.value,displayMode:globalFormat.value};
       const ok=await Promise.all([write(siteKey,next),write('rb_settings',updated)]);
       prefs=next;base=updated;paused=false;restart();
       if(!ok.every(Boolean))console.warn('RupeeLens settings are temporary. Userscript storage unavailable.');
     }).className='primary';
-    make('small',make('footer',box),'Open this calculator anytime from the userscript menu. Only USD and EUR are converted. Buttons and tight spaces use on-demand conversion.');
+    make('small',make('footer',box),'Open this calculator anytime from the userscript menu. Only USD, EUR, and GBP are converted.');
     input.focus();input.select();
   }
   function events(){
     document.addEventListener('keydown',e=>{
-      if(e.key==='Escape' && (surface||tipAnchor)){close();return;}
-      if(!e.isTrusted||e.repeat)return;
-      if(panelOpen || !engine || !['Enter',' '].includes(e.key))return;
-      const hit=engine.find(e);
-      if(hit?.badge){e.preventDefault();tip(hit.prices,hit.node);}
+      if(e.key==='Escape' && surface)close();
     },true);
-    document.addEventListener('click',e=>{
-      if(!e.isTrusted||!engine||panelOpen)return;
-      const hit=engine.find(e);
-      if(hit?.badge)tip(hit.prices,hit.node);
-      else if(surface)close();
-    },true);
-    document.addEventListener('pointerover',e=>{
-      if(!engine?.hasActive()||panelOpen||e.pointerType==='touch')return;
-      const hit=engine.find(e);
-      if(!hit || hit.badge || hit.node===tipAnchor)return;
-      clearTimeout(hoverTimer);tipAnchor=hit.node;
-      hoverTimer=setTimeout(()=>tip(hit.prices,hit.node),160);
-    },{passive:true,capture:true});
-    document.addEventListener('pointerout',e=>{
-      if(tipAnchor && !panelOpen && e.pointerType!=='touch' && (!e.relatedTarget?.nodeType || !tipAnchor.contains(e.relatedTarget)))close();
-    },{passive:true,capture:true});
     document.addEventListener('pointerdown',e=>{
-      if(panelOpen){if(!e.composedPath().includes(surface))close();return;}
-      if(!engine || e.pointerType!=='touch')return;
-      const hit=engine.find(e);
-      if(hit&&!hit.badge){
-        clearTimeout(hoverTimer);
-        hoverTimer=setTimeout(()=>tip(hit.prices,hit.node),380);
-      }
+      if(surface && !e.composedPath().includes(surface))close();
     },{passive:true,capture:true});
-    const release=()=>{if(!surface && !tipAnchor)clearTimeout(hoverTimer);};
-    document.addEventListener('pointerup',release,true);
-    document.addEventListener('pointercancel',release,true);
-    // Leave the browser's native context menu and clipboard alone.
-    document.addEventListener('contextmenu',e=>{
-      if(!e.isTrusted||panelOpen||!engine||!enabled())return;
-      const sel=selected();
-      if(!sel)return;
-      const hits=parse(sel);
-      if(hits.length)tip(hits,e.target,{x:e.clientX-150,y:e.clientY},6500);
-    },true);
     const navigation=()=>{if(Boolean(engine)!==enabled())restart();};
     window.addEventListener('popstate',navigation);
     window.addEventListener('pageshow',navigation);
@@ -1051,11 +1006,9 @@
   }
   async function main(){
     if(window.top!==window.self)return;
-    const [legacy,stored]=await Promise.all([safeRead('rb_settings',{}),safeRead(siteKey,{})]);
-    base={...defaults,...legacy};
-    if(!Array.isArray(base.disabledHosts))base.disabledHosts=defaults.disabledHosts;
-    if(!valid(base.stalenessHours))base.stalenessHours=6;
-    prefs={...optDefaults,...stored};
+    const [globalRaw,stored]=await Promise.all([safeRead('rb_settings',{}),safeRead(siteKey,{})]);
+    base=normalizeBase(globalRaw);
+    prefs=normalizePrefs(stored);
     restart();
     events();
     if(menu){
@@ -1066,8 +1019,8 @@
       listen(CACHE,(_key,_old,next,remote)=>{
         if(remote&&fresh(next)&&(!rates || next.at>rates.at)){rates=next;retry=0;engine?.refresh();}
       });
-      listen(siteKey,(_key,_old,next,remote)=>{if(remote){prefs={...optDefaults,...next};restart();}});
-      listen('rb_settings',(_key,_old,next,remote)=>{if(remote&&next){base={...base,...next};restart();}});
+      listen(siteKey,(_key,_old,next,remote)=>{if(remote){prefs=normalizePrefs(next);restart();}});
+      listen('rb_settings',(_key,_old,next,remote)=>{if(remote&&next){base=normalizeBase({...base,...next});restart();}});
     }
   }
   main().catch(error=>console.warn('RupeeLens could not start',error));
