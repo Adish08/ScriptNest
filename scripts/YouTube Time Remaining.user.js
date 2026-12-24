@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Time Remaining
 // @namespace    adish.scriptnest.time-remaining
-// @version      1.0.0
+// @version      1.0.1
 // @description  Adds / -m:ss to YouTube's time chip, adjusted for actual playback speed.
 // @author       Adish08
 // @homepageURL  https://github.com/Adish08/ScriptNest
@@ -56,7 +56,6 @@
   const mobilePill = '.ytwPlayerTimeDisplayPill';
   const desktopTime = '.ytp-time-duration';
   let video, player, chip, lastSeconds, nextLookup = 0, pending = 0;
-  let suppressed = false;
 
   function findChip() {
     // On mobile, the controls can live outside #movie_player.
@@ -92,7 +91,7 @@
     const rate = video.playbackRate;
     const left = duration - video.currentTime;
     const remaining = left / rate;
-    if (suppressed || !(duration > 0 && rate > 0) || !Number.isFinite(remaining)) {
+    if (readState() || !(duration > 0 && rate > 0) || !Number.isFinite(remaining)) {
       clear();
       return;
     }
@@ -114,17 +113,23 @@
     lastSeconds = seconds;
   }
 
-  // Observe one player's class only. Ads and live broadcasts can have finite durations.
-  function readState() {
-    return player.matches('.ad-showing, .ad-interrupting, .ytp-live, .ytp-live-dvr');
+  // True only while the stream is on air. Replays of past streams return false.
+  function isLive() {
+    try {
+      if (player.getVideoData?.()?.isLive) return true;
+      if (player.getPlayerResponse?.()?.videoDetails?.isLive) return true;
+    } catch {
+      // Player API not ready yet; use the page markers below.
+    }
+    return !!player.querySelector('.ytp-time-display.ytp-live');
   }
-  const states = new MutationObserver(() => {
-    if (!player) return;
-    const next = readState();
-    if (next === suppressed) return;
-    suppressed = next;
-    render();
-  });
+
+  // Ads and live streams can report finite durations, so check them explicitly.
+  function readState() {
+    return player.matches('.ad-showing, .ad-interrupting, .ytp-live, .ytp-live-dvr') || isLive();
+  }
+  // Observe one player's class only.
+  const states = new MutationObserver(() => render());
   function connect() {
     if (document.hidden) return;
     const root = document.getElementById('movie_player') ||
@@ -141,7 +146,6 @@
       if (player) states.observe(player, { attributes: true, attributeFilter: ['class'] });
     }
     if (!video) return;
-    suppressed = readState();
     const updated = findChip();
     if (chip !== updated) {
       clear();
